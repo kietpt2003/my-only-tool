@@ -23,7 +23,7 @@ interface TaskOption {
 }
 
 interface CustomFieldConfig {
-  id: number;
+  id: string | number;
   options: Array<{ value: string; label: string } | string>;
 }
 
@@ -105,6 +105,7 @@ const RedmineCreateTaskTab: React.FC = () => {
   const [priorityId, setPriorityId] = React.useState<string>('2'); // Default Normal
   const [assigneeId, setAssigneeId] = React.useState<string>('');
   const [doneRatio, setDoneRatio] = React.useState<string>('0');
+  const [epicName, setEpicName] = React.useState<string>('');
   const [epicType, setEpicType] = React.useState<string>('');
   const [wbs, setWbs] = React.useState<string>('');
   const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
@@ -123,6 +124,7 @@ const RedmineCreateTaskTab: React.FC = () => {
     setPriorityId('2');
     setDoneRatio('0');
     setAssigneeId('');
+    setEpicName('');
     setEpicType('');
     setWbs('');
     setCustomFieldConfigs({});
@@ -185,7 +187,11 @@ const RedmineCreateTaskTab: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      const custom_fields: Array<{ id: number; value: string }> = [];
+      const custom_fields: Array<{ id: string | number; value: string }> = [];
+
+      if (epicName.trim() && customFieldConfigs["Epic Name"]) {
+        custom_fields.push({ id: customFieldConfigs["Epic Name"].id, value: epicName.trim() });
+      }
 
       if (epicType && customFieldConfigs["Epic Type"]) {
         custom_fields.push({ id: customFieldConfigs["Epic Type"].id, value: epicType });
@@ -446,6 +452,19 @@ const RedmineCreateTaskTab: React.FC = () => {
               {doneRatios.map(dr => <option key={dr.id} value={dr.id}>{dr.name}</option>)}
               {doneRatios.length === 0 && <option value="0">0 %</option>}
             </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="redmine-epic-name" className="text-xs font-bold text-slate-700">Epic Name</label>
+            <input
+              id="redmine-epic-name"
+              type="text"
+              disabled={isFormDisabled || !customFieldConfigs["Epic Name"]}
+              value={epicName}
+              onChange={e => setEpicName(e.target.value)}
+              placeholder="Enter Epic Name"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:border-teal-500 disabled:opacity-50 disabled:bg-slate-50"
+            />
           </div>
 
           <div className="space-y-1.5">
