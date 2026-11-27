@@ -1,7 +1,112 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { apiRedmine, MonthlyStatusPayload } from '@/services/apiRedmine';
 
 type CalendarLog = MonthlyStatusPayload['logs'][number];
+
+// Keep hover state local so opening details does not render the whole month again.
+const CalendarLogCard: React.FC<{ log: CalendarLog; href: string }> = ({ log, href }) => {
+  const tooltipId = React.useId();
+  const tooltipRef = React.useRef<HTMLDivElement>(null);
+  const closeTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [anchor, setAnchor] = React.useState<DOMRect | null>(null);
+  const [position, setPosition] = React.useState<{ left: number; top: number } | null>(null);
+
+  const cancelClose = () => {
+    if (closeTimer.current !== null) clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+  };
+  const close = () => {
+    cancelClose();
+    setAnchor(null);
+  };
+  const scheduleClose = () => {
+    cancelClose();
+    closeTimer.current = setTimeout(close, 100);
+  };
+  const show = (event: React.MouseEvent<HTMLDivElement> | React.FocusEvent<HTMLDivElement>) => {
+    cancelClose();
+    if (!anchor) {
+      setPosition(null);
+      setAnchor(event.currentTarget.getBoundingClientRect());
+    }
+  };
+
+  React.useLayoutEffect(() => {
+    if (!anchor || !tooltipRef.current) return;
+    const { width, height } = tooltipRef.current.getBoundingClientRect();
+    const margin = 12;
+    const above = anchor.top - height - 8;
+    setPosition({
+      left: Math.max(margin, Math.min(anchor.left + (anchor.width - width) / 2, window.innerWidth - width - margin)),
+      top: Math.max(margin, Math.min(above >= margin ? above : anchor.bottom + 8, window.innerHeight - height - margin))
+    });
+  }, [anchor]);
+
+  React.useEffect(() => {
+    if (!anchor) return;
+    const dismiss = (event: Event) => {
+      // Scrolling long comments should not dismiss the details panel.
+      if (event.type === 'scroll' && event.target instanceof Node && tooltipRef.current?.contains(event.target)) return;
+      close();
+    };
+    window.addEventListener('scroll', dismiss, true);
+    window.addEventListener('resize', dismiss);
+    return () => {
+      window.removeEventListener('scroll', dismiss, true);
+      window.removeEventListener('resize', dismiss);
+    };
+  }, [anchor]);
+
+  React.useEffect(() => () => {
+    if (closeTimer.current !== null) clearTimeout(closeTimer.current);
+  }, []);
+
+  return (
+    <div
+      onMouseEnter={show}
+      onMouseLeave={scheduleClose}
+      onFocus={show}
+      onBlur={scheduleClose}
+      onKeyDown={event => { if (event.key === 'Escape') close(); }}
+      data-calendar-log={log.id}
+      className="min-w-0 p-1.5 bg-white border border-slate-200/80 rounded-md shadow-xs border-l-2 border-l-teal-500 hover:border-teal-300 transition-colors [overflow-wrap:anywhere]"
+    >
+      <div className="flex items-center justify-between gap-1">
+        <span className="min-w-0 truncate text-[11px] leading-4 font-semibold text-slate-500">{log.project}</span>
+        <span className="shrink-0 rounded bg-teal-50 px-1 text-[11px] leading-4 font-bold tabular-nums text-teal-700">{log.hours}h</span>
+      </div>
+      <a
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        aria-describedby={anchor ? tooltipId : undefined}
+        className="line-clamp-2 text-xs leading-4 font-semibold text-slate-800 hover:text-teal-700 hover:underline focus-visible:outline-2 focus-visible:outline-teal-600 rounded"
+        onClick={event => event.stopPropagation()}
+      >
+        <span className="text-teal-700 font-mono">#{log.issueId}</span>
+        {log.issueName && <span> · {log.issueName}</span>}
+      </a>
+      {anchor && createPortal(
+        <div
+          ref={tooltipRef}
+          id={tooltipId}
+          role="tooltip"
+          onMouseEnter={cancelClose}
+          onMouseLeave={scheduleClose}
+          className="fixed z-[99999] w-72 max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] overflow-y-auto overscroll-contain bg-slate-800 text-white p-2.5 rounded-lg shadow-2xl text-xs font-medium leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap"
+          style={{ left: position?.left ?? 0, top: position?.top ?? 0, visibility: position ? 'visible' : 'hidden' }}
+        >
+          <div className="text-teal-400 font-bold">{log.project}</div>
+          <hr className="my-1.5 border-slate-600" />
+          {log.issueName && <div className="text-white font-semibold mb-1 text-[13px]">{log.issueName}</div>}
+          <div className="text-slate-300">Task #{log.issueId} - {log.comments || 'No comment'}</div>
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+};
 
 const RedmineCalendarTab: React.FC = () => {
   const today = new Date();
@@ -14,8 +119,6 @@ const RedmineCalendarTab: React.FC = () => {
   const monthNamesList = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const baseYear = today.getFullYear();
   const yearsList = Array.from({ length: 7 }, (_, i) => baseYear - 2 + i); // Từ năm ngoái -2 đến năm tới +4
-
-  const [tooltipInfo, setTooltipInfo] = React.useState<{ x: number; y: number; below: boolean; log: CalendarLog } | null>(null);
 
   const handlePrevMonth = () => {
     if (currentMonth === 1) {
@@ -40,20 +143,9 @@ const RedmineCalendarTab: React.FC = () => {
     setCurrentYear(today.getFullYear());
   };
 
-  const handleMouseEnterLog = (e: React.MouseEvent | React.FocusEvent, log: CalendarLog) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    setTooltipInfo({
-      x: Math.max(160, Math.min(window.innerWidth - 160, rect.left + rect.width / 2)),
-      y: rect.top < 240 ? rect.bottom + 8 : rect.top - 8,
-      below: rect.top < 240,
-      log
-    });
-  };
-
   const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
   const firstDayOfMonth = new Date(currentYear, currentMonth - 1, 1).getDay();
   const startOffset = firstDayOfMonth === 0 ? 6 : firstDayOfMonth - 1;
-  const weekCount = Math.ceil((startOffset + daysInMonth) / 7);
 
   const calculateMaxWorkingHours = () => {
     let workingDays = 0;
@@ -75,7 +167,6 @@ const RedmineCalendarTab: React.FC = () => {
 
   React.useEffect(() => {
     let isMounted = true;
-    setTooltipInfo(null);
     const fetchCalendarData = async () => {
       setIsLoading(true);
       try {
@@ -95,12 +186,6 @@ const RedmineCalendarTab: React.FC = () => {
     fetchCalendarData();
     return () => { isMounted = false; };
   }, [currentMonth, currentYear]);
-
-  React.useEffect(() => {
-    const handleScroll = () => setTooltipInfo(null);
-    window.addEventListener('scroll', handleScroll, true);
-    return () => window.removeEventListener('scroll', handleScroll, true);
-  }, []);
 
   return (
     <div className="space-y-3">
@@ -165,8 +250,7 @@ const RedmineCalendarTab: React.FC = () => {
       </div>
 
       <div
-        className="relative grid grid-cols-7 gap-px bg-slate-200 h-[clamp(360px,calc(100dvh-330px),720px)]"
-        style={{ gridTemplateRows: `repeat(${weekCount}, minmax(0, 1fr))` }}
+        className="relative grid grid-cols-7 auto-rows-[minmax(200px,auto)] gap-px bg-slate-200"
       >
 
         {isLoading && (
@@ -176,7 +260,7 @@ const RedmineCalendarTab: React.FC = () => {
         )}
 
         {Array.from({ length: startOffset }).map((_, i) => (
-          <div key={`empty-${i}`} aria-hidden="true" className="min-h-0 bg-slate-50"></div>
+          <div key={`empty-${i}`} aria-hidden="true" className="bg-slate-50"></div>
         ))}
 
         {Array.from({ length: daysInMonth }).map((_, i) => {
@@ -194,13 +278,12 @@ const RedmineCalendarTab: React.FC = () => {
               key={dateString}
               aria-label={`${monthName} ${dayNum}, ${currentYear}`}
               aria-current={isToday ? 'date' : undefined}
-              className={`min-h-0 min-w-0 p-1.5 flex flex-col gap-1 overflow-hidden transition-colors relative
+              className={`min-w-0 p-2 flex flex-col gap-2 relative
                 ${isToday ? 'ring-2 ring-inset ring-teal-500' : ''}
                 ${dayData
-                  ? (dayData.isFull ? 'bg-emerald-50/60 border-emerald-200 hover:shadow-md' : 'bg-rose-50/40 border-rose-200 hover:shadow-md')
+                  ? (dayData.isFull ? 'bg-emerald-50/60 border-emerald-200' : 'bg-rose-50/40 border-rose-200')
                   : isWeekend ? 'bg-slate-50' : 'bg-white'
-                }
-                ${!dayData?.isFull ? 'hover:bg-teal-50/30' : ''}`}
+                }`}
             >
               <div className="flex justify-between items-center shrink-0">
                 <div className="flex items-center gap-1.5">
@@ -216,35 +299,10 @@ const RedmineCalendarTab: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex-1 min-h-0 min-w-0 space-y-1 overflow-y-auto overscroll-contain pr-0.5">
-                {hasLogs && dayData.logs.map((log) => {
-                  return (
-                    <div
-                      key={log.id}
-                      onMouseEnter={(e) => handleMouseEnterLog(e, log)}
-                      onMouseLeave={() => setTooltipInfo(null)}
-                      onFocus={(e) => handleMouseEnterLog(e, log)}
-                      onBlur={() => setTooltipInfo(null)}
-                      data-calendar-log={log.id}
-                      className="min-w-0 p-1 bg-white border border-slate-200/80 rounded-md shadow-xs border-l-2 border-l-teal-500 hover:border-teal-300 hover:shadow-sm transition-colors [overflow-wrap:anywhere]"
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="min-w-0 truncate text-[10px] leading-3 font-semibold text-slate-500">{log.project}</span>
-                        <span className="shrink-0 rounded bg-teal-50 px-1 text-[10px] leading-3 font-bold tabular-nums text-teal-700">{log.hours}h</span>
-                      </div>
-                      <a
-                        href={`${redmineBaseUrl}/${log.issueId}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={`${weekCount > 5 ? 'line-clamp-1' : 'line-clamp-2'} text-[11px] leading-[14px] font-semibold text-slate-800 hover:text-teal-700 hover:underline focus-visible:outline-2 focus-visible:outline-teal-600 rounded`}
-                        onClick={e => e.stopPropagation()}
-                      >
-                        <span className="text-teal-700 font-mono">#{log.issueId}</span>
-                        {log.issueName && <span> · {log.issueName}</span>}
-                      </a>
-                    </div>
-                  );
-                })}
+              <div className="min-w-0 space-y-1.5">
+                {hasLogs && dayData.logs.map(log => (
+                  <CalendarLogCard key={log.id} log={log} href={`${redmineBaseUrl}/${log.issueId}`} />
+                ))}
               </div>
             </div>
           );
@@ -253,23 +311,6 @@ const RedmineCalendarTab: React.FC = () => {
 
       </div>
       </div>
-
-      {tooltipInfo && (
-        <div
-          role="tooltip"
-          className={`fixed z-[99999] w-72 max-w-[calc(100vw-32px)] bg-slate-800 text-white p-2.5 rounded-lg shadow-2xl text-xs font-medium leading-relaxed pointer-events-none break-words whitespace-pre-wrap -translate-x-1/2 ${tooltipInfo.below ? '' : '-translate-y-full'} animate-[fadeIn_0.15s_ease-out]`}
-          style={{ left: tooltipInfo.x, top: tooltipInfo.y }}
-        >
-          <div className="text-teal-400 font-bold">{tooltipInfo.log.project}</div>
-          <hr className="my-1.5 border-slate-600" />
-
-          {tooltipInfo.log.issueName && (
-            <div className="text-white font-semibold mb-1 text-[13px]">{tooltipInfo.log.issueName}</div>
-          )}
-
-          <div className="text-slate-300">Task #{tooltipInfo.log.issueId} - {tooltipInfo.log.comments || 'No comment'}</div>
-        </div>
-      )}
 
     </div>
   );
