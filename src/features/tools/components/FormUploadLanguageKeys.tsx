@@ -1,6 +1,7 @@
 import React from 'react';
 
 import LanguageFieldControl from '../language-import/components/LanguageFieldControl';
+import AppEnvironmentSelect from '../language-import/components/AppEnvironmentSelect';
 import { languageImportProviders } from '../language-import/providers';
 import type { LanguageImportProvider, LanguageImportResult } from '../language-import/types';
 
@@ -76,11 +77,10 @@ const ProviderUploadForm: React.FC<{ provider: LanguageImportProvider; onBusyCha
           <input type="url" required value={baseUrl} onChange={event => setBaseUrl(event.target.value)} className={inputClass} spellCheck={false} />
           <span className="block mt-1 text-xs font-normal text-slate-500">Mặc định là môi trường DEV. Chọn đúng địa chỉ trước khi upload. Môi trường khác cần cho phép CORS từ trang này.</span>
         </label>
-        {provider.defaultLookupBaseUrl && <label className="block text-sm font-semibold text-slate-700">
-          Địa chỉ API Setup
-          <input type="url" required value={lookupBaseUrl} onChange={event => { setLookupBaseUrl(event.target.value); setValues({}); }} className={inputClass} spellCheck={false} />
-          <span className="block mt-1 text-xs font-normal text-slate-500">API lấy danh sách quốc gia và ngôn ngữ. Chọn cùng môi trường với API upload.</span>
-        </label>}
+        {provider.defaultLookupBaseUrl && <div className="space-y-2">
+          <AppEnvironmentSelect environments={provider.appEnvironments || []} value={lookupBaseUrl} onChange={apiUrl => { setLookupBaseUrl(apiUrl); setValues({}); }} />
+          <p className="text-xs text-slate-500">Dùng để lấy danh sách quốc gia và ngôn ngữ trên app. Lựa chọn này độc lập với Địa chỉ API upload.</p>
+        </div>}
         {(provider.showBearerToken || provider.requiresBearerToken) && <label className="block text-sm font-semibold text-slate-700">
           Bearer token của {provider.name}
           <input type="password" required={Boolean(provider.requiresBearerToken)} value={token} onChange={event => setToken(event.target.value)} className={inputClass} autoComplete="off" spellCheck={false} placeholder="Dán token hoặc Bearer token" />

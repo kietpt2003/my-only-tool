@@ -1,6 +1,7 @@
 import React from 'react';
 
 import LanguageFieldControl from '../language-import/components/LanguageFieldControl';
+import AppEnvironmentSelect from '../language-import/components/AppEnvironmentSelect';
 import { languageImportProviders } from '../language-import/providers';
 import { downloadLanguageKeys } from '../language-import/downloadLanguageKeys';
 import type { LanguageImportProvider, LanguageKeyRow, LanguageKeysViewer } from '../language-import/types';
@@ -115,10 +116,7 @@ const ProviderKeysViewer: React.FC<{ provider: LanguageImportProvider; viewer: L
     <div className="space-y-5">
       <p className="text-sm text-slate-600">{viewer.description}</p>
       <form onSubmit={loadKeys} className="space-y-5" aria-busy={isLoading}>
-        <label className="block text-sm font-semibold text-slate-700">
-          Địa chỉ API xem ngôn ngữ
-          <input type="url" required value={baseUrl} onChange={event => { clearResults(); setBaseUrl(event.target.value); setValues({}); }} className={inputClass} spellCheck={false} />
-        </label>
+        <AppEnvironmentSelect environments={viewer.appEnvironments || []} value={baseUrl} onChange={apiUrl => { clearResults(); setBaseUrl(apiUrl); setValues({}); }} />
         {(viewer.showBearerToken || viewer.requiresBearerToken) && <label className="block text-sm font-semibold text-slate-700">
           Bearer token của {provider.name}{!viewer.requiresBearerToken && ' (không bắt buộc)'}
           <input type="password" required={Boolean(viewer.requiresBearerToken)} value={token} onChange={event => { clearResults(); setToken(event.target.value); }} className={inputClass} autoComplete="off" spellCheck={false} placeholder="Dán token hoặc Bearer token" />
