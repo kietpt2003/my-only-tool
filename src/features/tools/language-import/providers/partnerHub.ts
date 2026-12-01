@@ -1,5 +1,5 @@
 import type { LanguageImportField, LanguageImportOption, LanguageImportProvider, LanguageImportRequest, LanguageImportResult, LanguageKeyRow } from '../types';
-import { resolvePartnerHubApiBaseUrl } from '@/services/partnerHubProxy';
+import { partnerHubAppEnvironments, resolvePartnerHubApiBaseUrl } from '@/services/partnerHubProxy';
 
 const defaultBaseUrl = 'https://api-dev.estuary.solutions/deheus-dealer-portal-admin-api';
 const defaultLookupBaseUrl = 'https://api-dev.estuary.solutions/deheus-dealer-portal-auth-api';
@@ -138,6 +138,7 @@ export const partnerHubProvider: LanguageImportProvider = {
   swaggerUrl: 'https://api-dev.estuary.solutions/deheus-dealer-portal-admin-api/swagger/index.html',
   defaultBaseUrl,
   defaultLookupBaseUrl,
+  appEnvironments: partnerHubAppEnvironments,
   requiresBearerToken: true,
   description: 'Upload key ngôn ngữ cho một quốc gia và một ngôn ngữ trong Partner Hub.',
   fileHelp: 'Chọn file key theo mẫu import của Partner Hub. Swagger chưa mô tả cột dữ liệu hoặc giới hạn định dạng file.',
@@ -147,6 +148,7 @@ export const partnerHubProvider: LanguageImportProvider = {
     showBearerToken: true,
     requiresBearerToken: false,
     defaultBaseUrl: defaultLookupBaseUrl,
+    appEnvironments: partnerHubAppEnvironments,
     swaggerUrl: 'https://api-dev.estuary.solutions/deheus-dealer-portal-auth-api/swagger/index.html',
     description: 'Xem các key ngôn ngữ hiện có trên Partner Hub theo quốc gia và ngôn ngữ.',
     fields: languageFields,

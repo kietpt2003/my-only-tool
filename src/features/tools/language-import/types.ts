@@ -5,6 +5,12 @@ export interface LanguageImportOption {
   label: string;
 }
 
+export interface LanguageAppEnvironment {
+  id: string;
+  label: string;
+  apiUrl: string;
+}
+
 export interface LanguageImportField {
   id: string;
   label: string;
@@ -43,6 +49,7 @@ export interface LanguageKeysExportRequest {
 
 export interface LanguageKeysViewer {
   defaultBaseUrl: string;
+  appEnvironments?: readonly LanguageAppEnvironment[];
   swaggerUrl: string;
   description: string;
   requiresBearerToken?: boolean;
@@ -62,6 +69,7 @@ export interface LanguageImportProvider {
   swaggerUrl: string;
   defaultBaseUrl: string;
   defaultLookupBaseUrl?: string;
+  appEnvironments?: readonly LanguageAppEnvironment[];
   requiresBearerToken?: boolean;
   showBearerToken?: boolean;
   description: string;
