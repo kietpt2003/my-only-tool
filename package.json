@@ -3,6 +3,7 @@
   "version": "0.0.13",
   "packageManager": "yarn@4.6.0",
   "scripts": {
+    "generate:partner-hub-proxies": "node scripts/generate-partner-hub-proxies.cjs",
     "test:svg-painter": "node --test tests/svgPainter.test.cjs tests/rasterImageImport.test.cjs",
     "test:svg-painter:browser": "node tests/svgPainterPerformance.browser.cjs",
     "start": "cross-env NODE_ENV=development webpack serve --mode development",

@@ -1,3 +1,60 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/external-api/partner-hub-auth/:path*",
+      "destination": "https://api-dev.estuary.solutions/deheus-dealer-portal-auth-api/:path*"
+    },
+    {
+      "source": "/external-api/partner-hub-dev-main/:path*",
+      "destination": "https://api-dev.estuary.solutions/deheus-dealer-portal-main-api/:path*"
+    },
+    {
+      "source": "/external-api/partner-hub-dev-media/:path*",
+      "destination": "https://api-dev.estuary.solutions/deheus-dealer-portal-media-api/v1/:path*"
+    },
+    {
+      "source": "/external-api/partner-hub-production-auth/:path*",
+      "destination": "https://deheus-dhph-api.deheus-apps.com/auth-api/:path*"
+    },
+    {
+      "source": "/external-api/partner-hub-production-main/:path*",
+      "destination": "https://deheus-dhph-api.deheus-apps.com/main-api/:path*"
+    },
+    {
+      "source": "/external-api/partner-hub-production-media/:path*",
+      "destination": "https://deheus-dhph-api.deheus-apps.com/media-api/:path*"
+    },
+    {
+      "source": "/external-api/partner-hub-uat-replica-auth/:path*",
+      "destination": "https://api-dev.estuary.solutions/deheus-dealer-portal-auth-api-uat-replica/:path*"
+    },
+    {
+      "source": "/external-api/partner-hub-uat-auth/:path*",
+      "destination": "https://api-dev.estuary.solutions/deheus-dealer-portal-auth-api-uat/:path*"
+    },
+    {
+      "source": "/external-api/partner-hub-uat-main/:path*",
+      "destination": "https://api-dev.estuary.solutions/deheus-dealer-portal-main-api-uat/:path*"
+    },
+    {
+      "source": "/external-api/partner-hub-uat-media/:path*",
+      "destination": "https://api-dev.estuary.solutions/deheus-dealer-portal-media-api-uat/v1/:path*"
+    },
+    {
+      "source": "/external-api/partner-hub/:path*",
+      "destination": "https://api-dev.estuary.solutions/deheus-dealer-portal-admin-api/:path*"
+    },
+    {
+      "source": "/external-api/partner-hub-staging-admin/:path*",
+      "destination": "https://api-staging.estuary.solutions/deheus-dealer-portal-admin-api/:path*"
+    },
+    {
+      "source": "/external-api/partner-hub-uat-admin/:path*",
+      "destination": "https://api-staging.estuary.solutions/deheus-dealer-portal-admin-api-uat/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
 }

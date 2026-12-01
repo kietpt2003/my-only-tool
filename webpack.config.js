@@ -3,6 +3,7 @@ const HtmlWebpackPlugin = require("html-webpack-plugin");
 const Dotenv = require("dotenv-webpack");
 const { DefinePlugin } = require("webpack");
 const { version } = require("./package.json");
+const partnerHubProxies = require("./src/config/partnerHubProxies.json");
 
 const currentEnv = process.env.NODE_ENV || "development";
 
@@ -52,5 +53,14 @@ module.exports = {
     port: 3000,
     open: true,
     historyApiFallback: true,
+    proxy: partnerHubProxies.map(({ proxyPath, target }) => {
+      const upstream = new URL(target);
+      return {
+        context: (pathname) => pathname === proxyPath || pathname.startsWith(`${proxyPath}/`),
+        target: upstream.origin,
+        changeOrigin: true,
+        pathRewrite: (requestPath) => `${upstream.pathname}${requestPath.slice(proxyPath.length)}`,
+      };
+    }),
   },
 };

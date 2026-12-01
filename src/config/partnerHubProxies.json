@@ -1,0 +1,67 @@
+[
+  {
+    "id": "dev-auth",
+    "proxyPath": "/external-api/partner-hub-auth",
+    "target": "https://api-dev.estuary.solutions/deheus-dealer-portal-auth-api"
+  },
+  {
+    "id": "dev-main",
+    "proxyPath": "/external-api/partner-hub-dev-main",
+    "target": "https://api-dev.estuary.solutions/deheus-dealer-portal-main-api"
+  },
+  {
+    "id": "dev-media",
+    "proxyPath": "/external-api/partner-hub-dev-media",
+    "target": "https://api-dev.estuary.solutions/deheus-dealer-portal-media-api/v1"
+  },
+  {
+    "id": "production-auth",
+    "proxyPath": "/external-api/partner-hub-production-auth",
+    "target": "https://deheus-dhph-api.deheus-apps.com/auth-api"
+  },
+  {
+    "id": "production-main",
+    "proxyPath": "/external-api/partner-hub-production-main",
+    "target": "https://deheus-dhph-api.deheus-apps.com/main-api"
+  },
+  {
+    "id": "production-media",
+    "proxyPath": "/external-api/partner-hub-production-media",
+    "target": "https://deheus-dhph-api.deheus-apps.com/media-api"
+  },
+  {
+    "id": "uat-replica-auth",
+    "proxyPath": "/external-api/partner-hub-uat-replica-auth",
+    "target": "https://api-dev.estuary.solutions/deheus-dealer-portal-auth-api-uat-replica"
+  },
+  {
+    "id": "uat-auth",
+    "proxyPath": "/external-api/partner-hub-uat-auth",
+    "target": "https://api-dev.estuary.solutions/deheus-dealer-portal-auth-api-uat"
+  },
+  {
+    "id": "uat-main",
+    "proxyPath": "/external-api/partner-hub-uat-main",
+    "target": "https://api-dev.estuary.solutions/deheus-dealer-portal-main-api-uat"
+  },
+  {
+    "id": "uat-media",
+    "proxyPath": "/external-api/partner-hub-uat-media",
+    "target": "https://api-dev.estuary.solutions/deheus-dealer-portal-media-api-uat/v1"
+  },
+  {
+    "id": "dev-admin",
+    "proxyPath": "/external-api/partner-hub",
+    "target": "https://api-dev.estuary.solutions/deheus-dealer-portal-admin-api"
+  },
+  {
+    "id": "staging-admin",
+    "proxyPath": "/external-api/partner-hub-staging-admin",
+    "target": "https://api-staging.estuary.solutions/deheus-dealer-portal-admin-api"
+  },
+  {
+    "id": "uat-admin",
+    "proxyPath": "/external-api/partner-hub-uat-admin",
+    "target": "https://api-staging.estuary.solutions/deheus-dealer-portal-admin-api-uat"
+  }
+]
