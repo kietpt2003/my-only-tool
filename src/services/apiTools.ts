@@ -1,6 +1,10 @@
 import axiosClient from './axiosClient';
 
 export const apiTools = {
+  exportLanguageKeys: (payload: { format: 'js' | 'xlsx'; rows: readonly { group: string; key: string; value: string }[]; fileName: string }, signal?: AbortSignal) => {
+    return axiosClient.post('/api/convert-key/export-language-keys', payload, { responseType: 'blob', signal });
+  },
+
   // Lấy token để upload lên Vercel Blob
   getBlobToken: () => {
     return axiosClient.get('/api/convert-key/blob-token');

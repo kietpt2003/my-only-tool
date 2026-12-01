@@ -6,8 +6,10 @@ import FormMergeExcel from './FormMergeExcel';
 import FormGenerateLocales from './FormGenerateLocales';
 import FormDiffExcel from './FormDiffExcel';
 import FormTranslateExcel from './FormTranslateExcel';
+import FormUploadLanguageKeys from './FormUploadLanguageKeys';
+import ViewLanguageKeys from './ViewLanguageKeys';
 
-type CsMode = 'merge' | 'locales' | 'diff' | 'translate';
+type CsMode = 'merge' | 'locales' | 'diff' | 'translate' | 'upload' | 'view-keys';
 
 const CsToolsTab: React.FC = () => {
   const {
@@ -42,7 +44,7 @@ const CsToolsTab: React.FC = () => {
 
       {/* KHU VỰC 2: TABS CHUYỂN CHẾ ĐỘ CỦA CS TOOLS */}
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-px">
-        {(['merge', 'locales', 'diff', 'translate'] as CsMode[]).map((mode) => {
+        {(['merge', 'locales', 'diff', 'translate', 'upload', 'view-keys'] as CsMode[]).map((mode) => {
           const isActive = activeMode === mode;
 
           // Định nghĩa nhãn text động tương ứng với từng tab mode
@@ -50,7 +52,9 @@ const CsToolsTab: React.FC = () => {
             'merge': 'Merge 2 files',
             'locales': 'Generate Locales',
             'diff': 'Diff Checker (Excel)',
-            'translate': 'Auto Translate 🌍'
+            'translate': 'Auto Translate 🌍',
+            'upload': 'Upload Language Keys',
+            'view-keys': 'View Language Keys'
           };
 
           return (
@@ -75,6 +79,8 @@ const CsToolsTab: React.FC = () => {
         {activeMode === 'locales' && <FormGenerateLocales />}
         {activeMode === 'diff' && <FormDiffExcel />}
         {activeMode === 'translate' && <FormTranslateExcel />}
+        {activeMode === 'upload' && <FormUploadLanguageKeys />}
+        {activeMode === 'view-keys' && <ViewLanguageKeys />}
       </div>
 
     </div>
