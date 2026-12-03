@@ -57,7 +57,7 @@
   {
     "id": "staging-admin",
     "proxyPath": "/external-api/partner-hub-staging-admin",
-    "target": "https://api-staging.estuary.solutions/deheus-dealer-portal-admin-api"
+    "target": "https://api-dev.estuary.solutions/deheus-dealer-portal-admin-api-uat"
   },
   {
     "id": "uat-admin",

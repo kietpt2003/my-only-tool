@@ -40,12 +40,12 @@ The source of truth is `src/config/partnerHubProxies.json`. The browser resolver
 | UAT / UAT replica | Main | `/external-api/partner-hub-uat-main` | `https://api-dev.estuary.solutions/deheus-dealer-portal-main-api-uat` |
 | UAT / UAT replica | Media | `/external-api/partner-hub-uat-media` | `https://api-dev.estuary.solutions/deheus-dealer-portal-media-api-uat/v1` |
 | DEV | Admin upload | `/external-api/partner-hub` | `https://api-dev.estuary.solutions/deheus-dealer-portal-admin-api` |
-| Staging | Admin upload | `/external-api/partner-hub-staging-admin` | `https://api-staging.estuary.solutions/deheus-dealer-portal-admin-api` |
+| Staging | Admin upload | `/external-api/partner-hub-staging-admin` | `https://api-dev.estuary.solutions/deheus-dealer-portal-admin-api-uat` |
 | UAT | Admin upload | `/external-api/partner-hub-uat-admin` | `https://api-staging.estuary.solutions/deheus-dealer-portal-admin-api-uat` |
 
 All service paths and query parameters under each configured proxy are forwarded. Media API prefixes preserve `/v1` exactly where supplied; production media has no added `/v1`. `resolvePartnerHubApiBaseUrl` in `src/services/partnerHubProxy.ts` can also be used by future Main/Media callers.
 
-For staging uploads, enter `https://api-staging.estuary.solutions/deheus-dealer-portal-admin-api` in the upload API field. For UAT uploads, use `https://api-staging.estuary.solutions/deheus-dealer-portal-admin-api-uat`. Each resolves to its own Admin proxy. Choose the corresponding Setup API environment separately.
+For staging uploads, enter `https://api-dev.estuary.solutions/deheus-dealer-portal-admin-api-uat` in the upload API field. For UAT uploads, use `https://api-staging.estuary.solutions/deheus-dealer-portal-admin-api-uat`. Each resolves to its own Admin proxy. Choose the corresponding Setup API environment separately.
 
 ## Verified Partner Hub contract
 

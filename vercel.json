@@ -46,7 +46,7 @@
     },
     {
       "source": "/external-api/partner-hub-staging-admin/:path*",
-      "destination": "https://api-staging.estuary.solutions/deheus-dealer-portal-admin-api/:path*"
+      "destination": "https://api-dev.estuary.solutions/deheus-dealer-portal-admin-api-uat/:path*"
     },
     {
       "source": "/external-api/partner-hub-uat-admin/:path*",
