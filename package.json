@@ -1,6 +1,6 @@
 {
   "name": "my-only-tool",
-  "version": "0.0.13",
+  "version": "0.0.15",
   "packageManager": "yarn@4.6.0",
   "scripts": {
     "generate:partner-hub-proxies": "node scripts/generate-partner-hub-proxies.cjs",
