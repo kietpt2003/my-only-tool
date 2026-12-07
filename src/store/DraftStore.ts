@@ -41,6 +41,7 @@ export class DraftStore {
         draft.subject.toLowerCase().includes(query) ||
         activityName.toLowerCase().includes(query) ||
         trackerName.toLowerCase().includes(query) ||
+        (draft.epicType || '').toLowerCase().includes(query) ||
         draft.spentOn.includes(query)
       );
     });
@@ -70,16 +71,18 @@ export class DraftStore {
   }
 
   // Action: Gửi yêu cầu tạo Nháp mới lên DB và cập nhật local state
-  async addDraft(payload: Omit<RedmineDraft, '_id'>) {
+  async addDraft(payload: Omit<RedmineDraft, '_id' | 'epicType'> & { epicType: string }) {
     try {
       const response = await apiRedmine.createDraft(payload);
       if (response.status === 200 || response.status === 201) {
         // Sau khi lưu server thành công, load lại danh sách để đảm bảo ID đồng bộ chính xác
         await this.loadDraftsFromServer();
+        return true;
       }
     } catch (error) {
       alert('Failed to save quick draft.');
     }
+    return false;
   }
 
   // Action: Xóa nháp khỏi danh sách và gọi API xóa cứng trong cơ sở dữ liệu

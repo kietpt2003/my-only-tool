@@ -1,6 +1,7 @@
 import React from 'react';
 import { observer } from 'mobx-react-lite';
 
+import { apiRedmine } from '@/services/apiRedmine';
 import { useStore } from '@/store';
 import DraftItem from './DraftItem';
 import QuickDraftDatePicker, { defaultDraftDate, isWeekendDate } from './QuickDraftDatePicker';
@@ -31,13 +32,24 @@ function QuickDrafts() {
   const [draftHours, setDraftHours] = React.useState('');
   const [draftActivity, setDraftActivity] = React.useState('');
   const [draftTracker, setDraftTracker] = React.useState('5');
+  const [draftEpicType, setDraftEpicType] = React.useState('');
+  const [epicTypeOptions, setEpicTypeOptions] = React.useState<Array<{ id: string; name: string }>>([]);
+  const [isLoadingEpicTypes, setIsLoadingEpicTypes] = React.useState(true);
+  const [epicTypesError, setEpicTypesError] = React.useState('');
+  const [optionsReload, setOptionsReload] = React.useState(0);
+  const [isSaving, setIsSaving] = React.useState(false);
   const [draftDate, setDraftDate] = React.useState(defaultDraftDate);
   const [allowWeekends, setAllowWeekends] = React.useState(false);
   const [validationError, setValidationError] = React.useState('');
 
-  const handleAddDraft = (e: React.FormEvent) => {
+  const handleAddDraft = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
     setValidationError('');
+    if (isLoadingEpicTypes || !epicTypeOptions.some(option => option.id === draftEpicType)) {
+      setValidationError('Please select an Epic Type.');
+      return;
+    }
     if (!draftSubject.trim() || !draftHours || !draftActivity || !draftDate) {
       setValidationError('Please enter a description, hours, activity and date.');
       return;
@@ -54,16 +66,21 @@ function QuickDrafts() {
       return;
     }
 
-    addDraft({
+    setIsSaving(true);
+    const saved = await addDraft({
       subject: draftSubject,
       hours,
       trackerId: draftTracker,
+      epicType: draftEpicType,
       activityId: draftActivity,
       spentOn: draftDate
     });
 
-    setDraftSubject('');
-    setDraftHours('');
+    setIsSaving(false);
+    if (saved) {
+      setDraftSubject('');
+      setDraftHours('');
+    }
   };
 
   React.useEffect(() => {
@@ -71,6 +88,28 @@ function QuickDrafts() {
     loadQuickDraftTrackers();
     loadActivities();
   }, []);
+
+  React.useEffect(() => {
+    const controller = new AbortController();
+    setDraftEpicType('');
+    setEpicTypeOptions([]);
+    setIsLoadingEpicTypes(true);
+    setEpicTypesError('');
+    apiRedmine.getQuickDraftOptions(draftTracker, controller.signal)
+      .then(response => {
+        if (controller.signal.aborted) return;
+        const options = response.data.data.customFields['Epic Type']?.options || [];
+        setEpicTypeOptions(options);
+        if (!options.length) setEpicTypesError('No Epic Type options available for this tracker.');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setEpicTypesError('Unable to load Epic Types. Please retry.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoadingEpicTypes(false);
+      });
+    return () => controller.abort();
+  }, [draftTracker, optionsReload]);
 
   return (
     <aside className="xl:col-span-1 space-y-6">
@@ -118,6 +157,21 @@ function QuickDrafts() {
               ))}
             </select>
           </div>
+          <div className="space-y-1">
+            <label htmlFor="draft-epic-type" className="text-xs font-bold text-slate-700">Epic Type <span className="text-red-500" aria-hidden="true">*</span></label>
+            <select
+              id="draft-epic-type"
+              required
+              disabled={isLoadingEpicTypes || isSaving}
+              value={draftEpicType}
+              onChange={event => { setDraftEpicType(event.target.value); setValidationError(''); }}
+              className="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white outline-none cursor-pointer disabled:opacity-50"
+            >
+              <option value="">{isLoadingEpicTypes ? 'Loading Epic Types...' : '-- Select Epic Type --'}</option>
+              {epicTypeOptions.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
+            </select>
+            {epicTypesError && <p role="alert" className="text-xs text-rose-600">{epicTypesError} <button type="button" onClick={() => setOptionsReload(value => value + 1)} className="underline cursor-pointer">Retry</button></p>}
+          </div>
           <div className="flex gap-2">
             <input
               type="number"
@@ -132,7 +186,7 @@ function QuickDrafts() {
               className="w-20 px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white focus:outline-none focus:border-teal-500"
             />
             <QuickDraftDatePicker value={draftDate} allowWeekends={allowWeekends} onChange={value => { setDraftDate(value); setValidationError(''); }} />
-            <button type="submit" className="px-3 py-1.5 bg-teal-600 text-white font-bold rounded-lg text-xs hover:bg-teal-700 transition-all cursor-pointer">
+            <button disabled={isSaving || isLoadingEpicTypes || !draftEpicType} type="submit" className="px-3 py-1.5 bg-teal-600 text-white font-bold rounded-lg text-xs hover:bg-teal-700 transition-all cursor-pointer">
               Add
             </button>
           </div>

@@ -114,6 +114,7 @@ export interface RedmineDraft {
   spentOn: string;
   activityId: string;
   trackerId: string;
+  epicType?: string; // Older drafts may not have an Epic Type.
 }
 
 export interface MonthlyStatusPayload {
@@ -154,7 +155,10 @@ export const apiRedmine = {
   // 2. KHU VỰC QUẢN LÝ DANH SÁCH NHÁP (QUICK DRAFTS SIDEBAR)
   getDrafts: () => axiosInstance.get<{ success: boolean; data: RedmineDraft[] }>('/drafts'),
 
-  createDraft: (payload: Omit<RedmineDraft, '_id'>) =>
+  getQuickDraftOptions: (trackerId: string, signal?: AbortSignal) =>
+    axiosInstance.get<{ success: boolean; data: { customFields: Record<string, { id: string; options: Array<{ id: string; name: string }> }> } }>('/drafts/options', { params: { tracker_id: trackerId }, signal }),
+
+  createDraft: (payload: Omit<RedmineDraft, '_id' | 'epicType'> & { epicType: string }) =>
     axiosInstance.post('/drafts', payload),
 
   deleteDraft: (id: string) => axiosInstance.delete(`/drafts/${id}`),

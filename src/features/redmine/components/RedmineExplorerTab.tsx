@@ -1,4 +1,5 @@
 import React from 'react';
+import { isAxiosError } from 'axios';
 
 import { useStore } from '@/store';
 import { apiRedmine } from '@/services/apiRedmine';
@@ -264,7 +265,7 @@ const RedmineExplorerTab: React.FC = () => {
       }
     } catch (error) {
       console.error("Drop processing failed", error);
-      alert("Format error or Network error.");
+      alert(isAxiosError(error) ? error.response?.data?.message || "Automation failed. Please retry." : "Format error or Network error.");
     } finally {
       setIsLoading(false);
     }

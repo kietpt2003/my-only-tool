@@ -61,6 +61,7 @@ function DraftItem({ item, searchQuery, onPress }: DraftItemProps) {
           <span>⏱ {item.hours}h</span>
           <span>🎯 {highlightText(trackerName, searchQuery)}</span>
           <span>🏷 {highlightText(activityName, searchQuery)}</span>
+          <span>Epic Type: {item.epicType ? highlightText(item.epicType, searchQuery) : 'Required — recreate draft'}</span>
           <span>📅 {highlightText(displayDate, searchQuery)}</span>
         </div>
       </div>
