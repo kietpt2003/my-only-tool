@@ -1,0 +1,1212 @@
+{
+  "task": {
+    "fields": [
+      {
+        "key": "project_id",
+        "label": "Project",
+        "type": "select",
+        "value": "165",
+        "required": true,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "35",
+            "name": "Project 35"
+          },
+          {
+            "id": "165",
+            "name": "Project 165"
+          },
+          {
+            "id": "136",
+            "name": "Project 136"
+          },
+          {
+            "id": "149",
+            "name": "Project 149"
+          },
+          {
+            "id": "146",
+            "name": "Project 146"
+          }
+        ]
+      },
+      {
+        "key": "tracker_id",
+        "label": "Tracker",
+        "type": "select",
+        "value": "5",
+        "required": true,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "1",
+            "name": "Bug"
+          },
+          {
+            "id": "4",
+            "name": "User Story"
+          },
+          {
+            "id": "5",
+            "name": "Task"
+          },
+          {
+            "id": "6",
+            "name": "Support"
+          },
+          {
+            "id": "7",
+            "name": "Sub Task"
+          }
+        ]
+      },
+      {
+        "key": "subject",
+        "label": "Subject",
+        "type": "text",
+        "value": "Example task",
+        "required": true,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "description",
+        "label": "Description",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "status_id",
+        "label": "Status",
+        "type": "select",
+        "value": "1",
+        "required": true,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "1",
+            "name": "New"
+          }
+        ]
+      },
+      {
+        "key": "priority_id",
+        "label": "Priority",
+        "type": "select",
+        "value": "2",
+        "required": true,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "1",
+            "name": "Low"
+          },
+          {
+            "id": "2",
+            "name": "Normal"
+          },
+          {
+            "id": "3",
+            "name": "High"
+          },
+          {
+            "id": "4",
+            "name": "Urgent"
+          },
+          {
+            "id": "5",
+            "name": "Immediate"
+          }
+        ]
+      },
+      {
+        "key": "assigned_to_id",
+        "label": "Assignee",
+        "type": "select",
+        "value": "",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "",
+            "name": ""
+          },
+          {
+            "id": "28",
+            "name": "Current user"
+          },
+          {
+            "id": "30",
+            "name": "Team member 30"
+          },
+          {
+            "id": "25",
+            "name": "Team member 25"
+          },
+          {
+            "id": "54",
+            "name": "Team member 54"
+          },
+          {
+            "id": "58",
+            "name": "Team member 58"
+          },
+          {
+            "id": "56",
+            "name": "Team member 56"
+          },
+          {
+            "id": "62",
+            "name": "Team member 62"
+          },
+          {
+            "id": "44",
+            "name": "Team member 44"
+          },
+          {
+            "id": "32",
+            "name": "Team member 32"
+          },
+          {
+            "id": "74",
+            "name": "Team member 74"
+          },
+          {
+            "id": "7",
+            "name": "Team member 7"
+          },
+          {
+            "id": "31",
+            "name": "Team member 31"
+          },
+          {
+            "id": "9",
+            "name": "Team member 9"
+          },
+          {
+            "id": "10",
+            "name": "Team member 10"
+          },
+          {
+            "id": "11",
+            "name": "Team member 11"
+          },
+          {
+            "id": "34",
+            "name": "Team member 34"
+          },
+          {
+            "id": "63",
+            "name": "Team member 63"
+          },
+          {
+            "id": "47",
+            "name": "Team member 47"
+          },
+          {
+            "id": "59",
+            "name": "Team member 59"
+          },
+          {
+            "id": "33",
+            "name": "Team member 33"
+          }
+        ]
+      },
+      {
+        "key": "parent_issue_id",
+        "label": "Parent task",
+        "type": "text",
+        "value": "19448",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "start_date",
+        "label": "Start date",
+        "type": "date",
+        "value": "2026-12-11",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "due_date",
+        "label": "Due date",
+        "type": "date",
+        "value": "",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "estimated_hours",
+        "label": "Estimated time",
+        "type": "text",
+        "value": "",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "done_ratio",
+        "label": "% Done",
+        "type": "select",
+        "value": "0",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "0",
+            "name": "0 %"
+          },
+          {
+            "id": "10",
+            "name": "10 %"
+          },
+          {
+            "id": "20",
+            "name": "20 %"
+          },
+          {
+            "id": "30",
+            "name": "30 %"
+          },
+          {
+            "id": "40",
+            "name": "40 %"
+          },
+          {
+            "id": "50",
+            "name": "50 %"
+          },
+          {
+            "id": "60",
+            "name": "60 %"
+          },
+          {
+            "id": "70",
+            "name": "70 %"
+          },
+          {
+            "id": "80",
+            "name": "80 %"
+          },
+          {
+            "id": "90",
+            "name": "90 %"
+          },
+          {
+            "id": "100",
+            "name": "100 %"
+          }
+        ]
+      },
+      {
+        "key": "custom:1",
+        "label": "Epic Type",
+        "type": "select",
+        "value": "",
+        "required": true,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "",
+            "name": "--- Please select ---"
+          },
+          {
+            "id": "PS",
+            "name": "PS"
+          },
+          {
+            "id": "CS",
+            "name": "CS"
+          },
+          {
+            "id": "Change Request",
+            "name": "Change Request"
+          },
+          {
+            "id": "Maintenance",
+            "name": "Maintenance"
+          },
+          {
+            "id": "Warranty",
+            "name": "Warranty"
+          },
+          {
+            "id": "Product",
+            "name": "Product"
+          },
+          {
+            "id": "GNA",
+            "name": "GNA"
+          }
+        ]
+      },
+      {
+        "key": "custom:2",
+        "label": "WBS",
+        "type": "select",
+        "value": "",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "",
+            "name": ""
+          },
+          {
+            "id": "Preparation",
+            "name": "Preparation"
+          },
+          {
+            "id": "Blueprint",
+            "name": "Blueprint"
+          },
+          {
+            "id": "UAT",
+            "name": "UAT"
+          },
+          {
+            "id": "Golive",
+            "name": "Golive"
+          }
+        ]
+      },
+      {
+        "key": "custom:3",
+        "label": "Epic Name",
+        "type": "text",
+        "value": "",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "custom:15",
+        "label": "Billable",
+        "type": "checkbox",
+        "value": true,
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "custom:16",
+        "label": "Size",
+        "type": "select",
+        "value": "",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "",
+            "name": ""
+          },
+          {
+            "id": "XS",
+            "name": "XS"
+          },
+          {
+            "id": "S",
+            "name": "S"
+          },
+          {
+            "id": "M",
+            "name": "M"
+          },
+          {
+            "id": "L",
+            "name": "L"
+          },
+          {
+            "id": "XL",
+            "name": "XL"
+          }
+        ]
+      }
+    ],
+    "canUpload": true
+  },
+  "subtask": {
+    "fields": [
+      {
+        "key": "project_id",
+        "label": "Project",
+        "type": "select",
+        "value": "165",
+        "required": true,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "35",
+            "name": "Project 35"
+          },
+          {
+            "id": "165",
+            "name": "Project 165"
+          },
+          {
+            "id": "136",
+            "name": "Project 136"
+          },
+          {
+            "id": "149",
+            "name": "Project 149"
+          },
+          {
+            "id": "146",
+            "name": "Project 146"
+          }
+        ]
+      },
+      {
+        "key": "tracker_id",
+        "label": "Tracker",
+        "type": "select",
+        "value": "7",
+        "required": true,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "1",
+            "name": "Bug"
+          },
+          {
+            "id": "4",
+            "name": "User Story"
+          },
+          {
+            "id": "5",
+            "name": "Task"
+          },
+          {
+            "id": "6",
+            "name": "Support"
+          },
+          {
+            "id": "7",
+            "name": "Sub Task"
+          }
+        ]
+      },
+      {
+        "key": "subject",
+        "label": "Subject",
+        "type": "text",
+        "value": "Example task",
+        "required": true,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "description",
+        "label": "Description",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "status_id",
+        "label": "Status",
+        "type": "select",
+        "value": "1",
+        "required": true,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "1",
+            "name": "New"
+          }
+        ]
+      },
+      {
+        "key": "priority_id",
+        "label": "Priority",
+        "type": "select",
+        "value": "2",
+        "required": true,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "1",
+            "name": "Low"
+          },
+          {
+            "id": "2",
+            "name": "Normal"
+          },
+          {
+            "id": "3",
+            "name": "High"
+          },
+          {
+            "id": "4",
+            "name": "Urgent"
+          },
+          {
+            "id": "5",
+            "name": "Immediate"
+          }
+        ]
+      },
+      {
+        "key": "assigned_to_id",
+        "label": "Assignee",
+        "type": "select",
+        "value": "",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "",
+            "name": ""
+          },
+          {
+            "id": "28",
+            "name": "Current user"
+          },
+          {
+            "id": "30",
+            "name": "Team member 30"
+          },
+          {
+            "id": "25",
+            "name": "Team member 25"
+          },
+          {
+            "id": "54",
+            "name": "Team member 54"
+          },
+          {
+            "id": "58",
+            "name": "Team member 58"
+          },
+          {
+            "id": "56",
+            "name": "Team member 56"
+          },
+          {
+            "id": "62",
+            "name": "Team member 62"
+          },
+          {
+            "id": "44",
+            "name": "Team member 44"
+          },
+          {
+            "id": "32",
+            "name": "Team member 32"
+          },
+          {
+            "id": "74",
+            "name": "Team member 74"
+          },
+          {
+            "id": "7",
+            "name": "Team member 7"
+          },
+          {
+            "id": "31",
+            "name": "Team member 31"
+          },
+          {
+            "id": "9",
+            "name": "Team member 9"
+          },
+          {
+            "id": "10",
+            "name": "Team member 10"
+          },
+          {
+            "id": "11",
+            "name": "Team member 11"
+          },
+          {
+            "id": "34",
+            "name": "Team member 34"
+          },
+          {
+            "id": "63",
+            "name": "Team member 63"
+          },
+          {
+            "id": "47",
+            "name": "Team member 47"
+          },
+          {
+            "id": "59",
+            "name": "Team member 59"
+          },
+          {
+            "id": "33",
+            "name": "Team member 33"
+          }
+        ]
+      },
+      {
+        "key": "parent_issue_id",
+        "label": "Parent task",
+        "type": "text",
+        "value": "19448",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "start_date",
+        "label": "Start date",
+        "type": "date",
+        "value": "2026-12-11",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "due_date",
+        "label": "Due date",
+        "type": "date",
+        "value": "",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "estimated_hours",
+        "label": "Estimated time",
+        "type": "text",
+        "value": "",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "done_ratio",
+        "label": "% Done",
+        "type": "select",
+        "value": "0",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "0",
+            "name": "0 %"
+          },
+          {
+            "id": "10",
+            "name": "10 %"
+          },
+          {
+            "id": "20",
+            "name": "20 %"
+          },
+          {
+            "id": "30",
+            "name": "30 %"
+          },
+          {
+            "id": "40",
+            "name": "40 %"
+          },
+          {
+            "id": "50",
+            "name": "50 %"
+          },
+          {
+            "id": "60",
+            "name": "60 %"
+          },
+          {
+            "id": "70",
+            "name": "70 %"
+          },
+          {
+            "id": "80",
+            "name": "80 %"
+          },
+          {
+            "id": "90",
+            "name": "90 %"
+          },
+          {
+            "id": "100",
+            "name": "100 %"
+          }
+        ]
+      },
+      {
+        "key": "custom:16",
+        "label": "Size",
+        "type": "select",
+        "value": "",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "",
+            "name": ""
+          },
+          {
+            "id": "XS",
+            "name": "XS"
+          },
+          {
+            "id": "S",
+            "name": "S"
+          },
+          {
+            "id": "M",
+            "name": "M"
+          },
+          {
+            "id": "L",
+            "name": "L"
+          },
+          {
+            "id": "XL",
+            "name": "XL"
+          }
+        ]
+      }
+    ],
+    "canUpload": true
+  },
+  "edit": {
+    "fields": [
+      {
+        "key": "project_id",
+        "label": "Project",
+        "type": "select",
+        "value": "165",
+        "required": true,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "35",
+            "name": "Project 35"
+          },
+          {
+            "id": "165",
+            "name": "Project 165"
+          },
+          {
+            "id": "136",
+            "name": "Project 136"
+          },
+          {
+            "id": "149",
+            "name": "Project 149"
+          },
+          {
+            "id": "146",
+            "name": "Project 146"
+          }
+        ]
+      },
+      {
+        "key": "tracker_id",
+        "label": "Tracker",
+        "type": "select",
+        "value": "7",
+        "required": true,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "1",
+            "name": "Bug"
+          },
+          {
+            "id": "4",
+            "name": "User Story"
+          },
+          {
+            "id": "5",
+            "name": "Task"
+          },
+          {
+            "id": "6",
+            "name": "Support"
+          },
+          {
+            "id": "7",
+            "name": "Sub Task"
+          }
+        ]
+      },
+      {
+        "key": "subject",
+        "label": "Subject",
+        "type": "text",
+        "value": "Example task",
+        "required": true,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "description",
+        "label": "Description",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "status_id",
+        "label": "Status",
+        "type": "select",
+        "value": "3",
+        "required": true,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "2",
+            "name": "In Progress"
+          },
+          {
+            "id": "3",
+            "name": "Resolved"
+          },
+          {
+            "id": "4",
+            "name": "Feedback"
+          },
+          {
+            "id": "5",
+            "name": "Closed"
+          }
+        ]
+      },
+      {
+        "key": "priority_id",
+        "label": "Priority",
+        "type": "select",
+        "value": "2",
+        "required": true,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "1",
+            "name": "Low"
+          },
+          {
+            "id": "2",
+            "name": "Normal"
+          },
+          {
+            "id": "3",
+            "name": "High"
+          },
+          {
+            "id": "4",
+            "name": "Urgent"
+          },
+          {
+            "id": "5",
+            "name": "Immediate"
+          }
+        ]
+      },
+      {
+        "key": "assigned_to_id",
+        "label": "Assignee",
+        "type": "select",
+        "value": "28",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "",
+            "name": ""
+          },
+          {
+            "id": "28",
+            "name": "Current user"
+          },
+          {
+            "id": "30",
+            "name": "Team member 30"
+          },
+          {
+            "id": "25",
+            "name": "Team member 25"
+          },
+          {
+            "id": "54",
+            "name": "Team member 54"
+          },
+          {
+            "id": "58",
+            "name": "Team member 58"
+          },
+          {
+            "id": "56",
+            "name": "Team member 56"
+          },
+          {
+            "id": "62",
+            "name": "Team member 62"
+          },
+          {
+            "id": "44",
+            "name": "Team member 44"
+          },
+          {
+            "id": "32",
+            "name": "Team member 32"
+          },
+          {
+            "id": "74",
+            "name": "Team member 74"
+          },
+          {
+            "id": "7",
+            "name": "Team member 7"
+          },
+          {
+            "id": "31",
+            "name": "Team member 31"
+          },
+          {
+            "id": "9",
+            "name": "Team member 9"
+          },
+          {
+            "id": "10",
+            "name": "Team member 10"
+          },
+          {
+            "id": "11",
+            "name": "Team member 11"
+          },
+          {
+            "id": "34",
+            "name": "Team member 34"
+          },
+          {
+            "id": "63",
+            "name": "Team member 63"
+          },
+          {
+            "id": "47",
+            "name": "Team member 47"
+          },
+          {
+            "id": "59",
+            "name": "Team member 59"
+          },
+          {
+            "id": "33",
+            "name": "Team member 33"
+          }
+        ]
+      },
+      {
+        "key": "parent_issue_id",
+        "label": "Parent task",
+        "type": "text",
+        "value": "19448",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "start_date",
+        "label": "Start date",
+        "type": "date",
+        "value": "2026-12-10",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "due_date",
+        "label": "Due date",
+        "type": "date",
+        "value": "",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "estimated_hours",
+        "label": "Estimated time",
+        "type": "text",
+        "value": "",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "done_ratio",
+        "label": "% Done",
+        "type": "select",
+        "value": "100",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "0",
+            "name": "0 %"
+          },
+          {
+            "id": "10",
+            "name": "10 %"
+          },
+          {
+            "id": "20",
+            "name": "20 %"
+          },
+          {
+            "id": "30",
+            "name": "30 %"
+          },
+          {
+            "id": "40",
+            "name": "40 %"
+          },
+          {
+            "id": "50",
+            "name": "50 %"
+          },
+          {
+            "id": "60",
+            "name": "60 %"
+          },
+          {
+            "id": "70",
+            "name": "70 %"
+          },
+          {
+            "id": "80",
+            "name": "80 %"
+          },
+          {
+            "id": "90",
+            "name": "90 %"
+          },
+          {
+            "id": "100",
+            "name": "100 %"
+          }
+        ]
+      },
+      {
+        "key": "custom:16",
+        "label": "Size",
+        "type": "select",
+        "value": "",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": [
+          {
+            "id": "",
+            "name": ""
+          },
+          {
+            "id": "XS",
+            "name": "XS"
+          },
+          {
+            "id": "S",
+            "name": "S"
+          },
+          {
+            "id": "M",
+            "name": "M"
+          },
+          {
+            "id": "L",
+            "name": "L"
+          },
+          {
+            "id": "XL",
+            "name": "XL"
+          }
+        ]
+      },
+      {
+        "key": "notes",
+        "label": "Notes",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "private_notes",
+        "label": "Private notes",
+        "type": "checkbox",
+        "value": false,
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      },
+      {
+        "key": "lock_version",
+        "label": "lock_version",
+        "type": "hidden",
+        "value": "1",
+        "required": false,
+        "disabled": false,
+        "multiple": false,
+        "options": []
+      }
+    ],
+    "canUpload": true
+  }
+}
