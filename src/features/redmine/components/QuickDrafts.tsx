@@ -1,6 +1,7 @@
 import React from 'react';
 import { observer } from 'mobx-react-lite';
 
+import { isSubTaskTrackerName } from '@/constants/redmine';
 import { apiRedmine } from '@/services/apiRedmine';
 import { useStore } from '@/store';
 import DraftItem from './DraftItem';
@@ -42,11 +43,13 @@ function QuickDrafts() {
   const [allowWeekends, setAllowWeekends] = React.useState(false);
   const [validationError, setValidationError] = React.useState('');
 
+  const isEpicTypeRequired = !isSubTaskTrackerName(trackerMap[draftTracker] || '');
+
   const handleAddDraft = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSaving) return;
     setValidationError('');
-    if (isLoadingEpicTypes || !epicTypeOptions.some(option => option.id === draftEpicType)) {
+    if ((isEpicTypeRequired || draftEpicType) && (isLoadingEpicTypes || !epicTypeOptions.some(option => option.id === draftEpicType))) {
       setValidationError('Please select an Epic Type.');
       return;
     }
@@ -100,16 +103,16 @@ function QuickDrafts() {
         if (controller.signal.aborted) return;
         const options = response.data.data.customFields['Epic Type']?.options || [];
         setEpicTypeOptions(options);
-        if (!options.length) setEpicTypesError('No Epic Type options available for this tracker.');
+        if (!options.length && isEpicTypeRequired) setEpicTypesError('No Epic Type options available for this tracker.');
       })
       .catch(() => {
-        if (!controller.signal.aborted) setEpicTypesError('Unable to load Epic Types. Please retry.');
+        if (!controller.signal.aborted && isEpicTypeRequired) setEpicTypesError('Unable to load Epic Types. Please retry.');
       })
       .finally(() => {
         if (!controller.signal.aborted) setIsLoadingEpicTypes(false);
       });
     return () => controller.abort();
-  }, [draftTracker, optionsReload]);
+  }, [draftTracker, isEpicTypeRequired, optionsReload]);
 
   return (
     <aside className="xl:col-span-1 space-y-6">
@@ -158,10 +161,10 @@ function QuickDrafts() {
             </select>
           </div>
           <div className="space-y-1">
-            <label htmlFor="draft-epic-type" className="text-xs font-bold text-slate-700">Epic Type <span className="text-red-500" aria-hidden="true">*</span></label>
+            <label htmlFor="draft-epic-type" className="text-xs font-bold text-slate-700">Epic Type {isEpicTypeRequired && <span className="text-red-500" aria-hidden="true">*</span>}</label>
             <select
               id="draft-epic-type"
-              required
+              required={isEpicTypeRequired}
               disabled={isLoadingEpicTypes || isSaving}
               value={draftEpicType}
               onChange={event => { setDraftEpicType(event.target.value); setValidationError(''); }}
@@ -186,7 +189,7 @@ function QuickDrafts() {
               className="w-20 px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white focus:outline-none focus:border-teal-500"
             />
             <QuickDraftDatePicker value={draftDate} allowWeekends={allowWeekends} onChange={value => { setDraftDate(value); setValidationError(''); }} />
-            <button disabled={isSaving || isLoadingEpicTypes || !draftEpicType} type="submit" className="px-3 py-1.5 bg-teal-600 text-white font-bold rounded-lg text-xs hover:bg-teal-700 transition-all cursor-pointer">
+            <button disabled={isSaving || (isEpicTypeRequired && (isLoadingEpicTypes || !draftEpicType))} type="submit" className="px-3 py-1.5 bg-teal-600 text-white font-bold rounded-lg text-xs hover:bg-teal-700 transition-all cursor-pointer">
               Add
             </button>
           </div>

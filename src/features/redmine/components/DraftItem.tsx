@@ -1,6 +1,7 @@
 import React from 'react'
 import { observer } from 'mobx-react-lite';
 
+import { isSubTaskTrackerName } from '@/constants/redmine';
 import { useStore } from '@/store';
 import { RedmineDraft } from '@/services/apiRedmine'
 
@@ -61,7 +62,7 @@ function DraftItem({ item, searchQuery, onPress }: DraftItemProps) {
           <span>⏱ {item.hours}h</span>
           <span>🎯 {highlightText(trackerName, searchQuery)}</span>
           <span>🏷 {highlightText(activityName, searchQuery)}</span>
-          <span>Epic Type: {item.epicType ? highlightText(item.epicType, searchQuery) : 'Required — recreate draft'}</span>
+          <span>Epic Type: {item.epicType ? highlightText(item.epicType, searchQuery) : isSubTaskTrackerName(trackerName) ? 'Not selected' : 'Required — recreate draft'}</span>
           <span>📅 {highlightText(displayDate, searchQuery)}</span>
         </div>
       </div>

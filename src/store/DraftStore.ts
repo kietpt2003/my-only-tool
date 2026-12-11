@@ -71,7 +71,7 @@ export class DraftStore {
   }
 
   // Action: Gửi yêu cầu tạo Nháp mới lên DB và cập nhật local state
-  async addDraft(payload: Omit<RedmineDraft, '_id' | 'epicType'> & { epicType: string }) {
+  async addDraft(payload: Omit<RedmineDraft, '_id'>) {
     try {
       const response = await apiRedmine.createDraft(payload);
       if (response.status === 200 || response.status === 201) {

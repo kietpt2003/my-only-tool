@@ -7,3 +7,5 @@ export const REDMINE_AUTHEN_ERROR = {
   MISSING_API_KEY_OLD: "Missing Config",
   REDMINE_AUTH_REQUIRED: "REDMINE_AUTH_REQUIRED",
 }
+
+export const isSubTaskTrackerName = (name: string) => name.toLowerCase().replace(/[\s_-]+/g, '') === 'subtask';

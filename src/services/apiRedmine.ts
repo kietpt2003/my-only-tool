@@ -158,7 +158,7 @@ export const apiRedmine = {
   getQuickDraftOptions: (trackerId: string, signal?: AbortSignal) =>
     axiosInstance.get<{ success: boolean; data: { customFields: Record<string, { id: string; options: Array<{ id: string; name: string }> }> } }>('/drafts/options', { params: { tracker_id: trackerId }, signal }),
 
-  createDraft: (payload: Omit<RedmineDraft, '_id' | 'epicType'> & { epicType: string }) =>
+  createDraft: (payload: Omit<RedmineDraft, '_id'>) =>
     axiosInstance.post('/drafts', payload),
 
   deleteDraft: (id: string) => axiosInstance.delete(`/drafts/${id}`),
