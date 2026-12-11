@@ -50,7 +50,7 @@ export interface LanguageKeysExportRequest {
 export interface LanguageKeysViewer {
   defaultBaseUrl: string;
   appEnvironments?: readonly LanguageAppEnvironment[];
-  swaggerUrl: string;
+  swaggerUrl?: string;
   description: string;
   requiresBearerToken?: boolean;
   showBearerToken?: boolean;
@@ -78,4 +78,11 @@ export interface LanguageImportProvider {
   fields: LanguageImportField[];
   upload: (request: LanguageImportRequest) => Promise<LanguageImportResult>;
   viewer?: LanguageKeysViewer;
+}
+
+// Viewing does not require an upload API for the same app.
+export interface LanguageViewerProvider {
+  id: string;
+  name: string;
+  viewer: LanguageKeysViewer;
 }

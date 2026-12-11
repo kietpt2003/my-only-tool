@@ -2,14 +2,14 @@ import React from 'react';
 
 import LanguageFieldControl from '../language-import/components/LanguageFieldControl';
 import AppEnvironmentSelect from '../language-import/components/AppEnvironmentSelect';
-import { languageImportProviders } from '../language-import/providers';
+import { languageViewerProviders } from '../language-import/providers';
 import { downloadLanguageKeys } from '../language-import/downloadLanguageKeys';
-import type { LanguageImportProvider, LanguageKeyRow, LanguageKeysViewer } from '../language-import/types';
+import type { LanguageViewerProvider, LanguageKeyRow, LanguageKeysViewer } from '../language-import/types';
 
 const inputClass = 'block w-full mt-2 px-4 py-2.5 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500';
 const pageSize = 50;
 
-const ProviderKeysViewer: React.FC<{ provider: LanguageImportProvider; viewer: LanguageKeysViewer }> = ({ provider, viewer }) => {
+const ProviderKeysViewer: React.FC<{ provider: LanguageViewerProvider; viewer: LanguageKeysViewer }> = ({ provider, viewer }) => {
   const [baseUrl, setBaseUrl] = React.useState(viewer.defaultBaseUrl);
   const [token, setToken] = React.useState('');
   const [values, setValues] = React.useState<Record<string, string>>({});
@@ -186,7 +186,7 @@ const ProviderKeysViewer: React.FC<{ provider: LanguageImportProvider; viewer: L
 
 const ViewLanguageKeys: React.FC = () => {
   const [appId, setAppId] = React.useState('');
-  const apps = languageImportProviders.filter(app => app.viewer);
+  const apps = languageViewerProviders;
   const provider = apps.find(app => app.id === appId);
 
   return (
@@ -200,7 +200,7 @@ const ViewLanguageKeys: React.FC = () => {
         </select>
       </label>
       {provider?.viewer && <>
-        <a href={provider.viewer.swaggerUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-sm text-teal-700 underline">Swagger {provider.name}</a>
+        {provider.viewer.swaggerUrl && <a href={provider.viewer.swaggerUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-sm text-teal-700 underline">Swagger {provider.name}</a>}
         <ProviderKeysViewer key={provider.id} provider={provider} viewer={provider.viewer} />
       </>}
     </div>

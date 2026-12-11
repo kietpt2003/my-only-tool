@@ -12,7 +12,8 @@ for (const key of ['id', 'proxyPath', 'target']) {
 
 const configPath = path.join(__dirname, '../vercel.json');
 const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-const otherRewrites = (config.rewrites || []).filter(route => !route.source.startsWith('/external-api/partner-hub'));
+const managedSources = new Set(proxies.map(proxy => `${proxy.proxyPath}/:path*`));
+const otherRewrites = (config.rewrites || []).filter(route => !managedSources.has(route.source) && !route.source.startsWith('/external-api/partner-hub'));
 config.rewrites = [
   ...proxies.map(proxy => ({ source: `${proxy.proxyPath}/:path*`, destination: `${proxy.target}/:path*` })),
   ...otherRewrites,

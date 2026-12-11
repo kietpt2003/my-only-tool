@@ -63,5 +63,135 @@
     "id": "uat-admin",
     "proxyPath": "/external-api/partner-hub-uat-admin",
     "target": "https://api-staging.estuary.solutions/deheus-dealer-portal-admin-api-uat"
+  },
+  {
+    "id": "herbalife-hub-dev",
+    "proxyPath": "/external-api/herbalife-hub-dev",
+    "target": "https://hbl-ncapp-api.estuary.solutions/auth-api-dev"
+  },
+  {
+    "id": "herbalife-hub-staging",
+    "proxyPath": "/external-api/herbalife-hub-staging",
+    "target": "https://hbl-ncapp-api.estuary.solutions/auth-api-uat"
+  },
+  {
+    "id": "herbalife-hub-production",
+    "proxyPath": "/external-api/herbalife-hub-production",
+    "target": "https://id-api.herbalifehub.com/auth"
+  },
+  {
+    "id": "herbalife-hub-country-dev-demo",
+    "proxyPath": "/external-api/herbalife-hub-country-dev-demo",
+    "target": "https://ncapp-demo-api.estuary.solutions/auth"
+  },
+  {
+    "id": "herbalife-hub-country-dev-mx",
+    "proxyPath": "/external-api/herbalife-hub-country-dev-mx",
+    "target": "https://hbl-ncapp-api-dev-mexico.estuary.solutions/auth"
+  },
+  {
+    "id": "herbalife-hub-country-dev-phl",
+    "proxyPath": "/external-api/herbalife-hub-country-dev-phl",
+    "target": "https://hbl-ncapp-api-dev-philippines.estuary.solutions/auth"
+  },
+  {
+    "id": "herbalife-hub-country-dev-uk",
+    "proxyPath": "/external-api/herbalife-hub-country-dev-uk",
+    "target": "https://hbl-ncapp-api-dev-uk.estuary.solutions/auth"
+  },
+  {
+    "id": "herbalife-hub-country-staging-ca",
+    "proxyPath": "/external-api/herbalife-hub-country-staging-ca",
+    "target": "https://hbl-ncapp-api-uat-canada.estuary.solutions/auth"
+  },
+  {
+    "id": "herbalife-hub-country-staging-hk",
+    "proxyPath": "/external-api/herbalife-hub-country-staging-hk",
+    "target": "https://hbl-ncapp-api-uat-hongkong.estuary.solutions/auth"
+  },
+  {
+    "id": "herbalife-hub-country-staging-jp",
+    "proxyPath": "/external-api/herbalife-hub-country-staging-jp",
+    "target": "https://hbl-ncapp-api-uat-japan.estuary.solutions/auth"
+  },
+  {
+    "id": "herbalife-hub-country-staging-kr",
+    "proxyPath": "/external-api/herbalife-hub-country-staging-kr",
+    "target": "https://hbl-ncapp-api-uat-korea.estuary.solutions/auth"
+  },
+  {
+    "id": "herbalife-hub-country-staging-my",
+    "proxyPath": "/external-api/herbalife-hub-country-staging-my",
+    "target": "https://hbl-ncapp-api-uat-malaysia.estuary.solutions/auth"
+  },
+  {
+    "id": "herbalife-hub-country-staging-mx",
+    "proxyPath": "/external-api/herbalife-hub-country-staging-mx",
+    "target": "https://hbl-ncapp-api-uat-mexico.estuary.solutions/auth"
+  },
+  {
+    "id": "herbalife-hub-country-staging-hk-2",
+    "proxyPath": "/external-api/herbalife-hub-country-staging-hk-2",
+    "target": "https://hbl-ncapp-api-pentest.estuary.solutions/auth"
+  },
+  {
+    "id": "herbalife-hub-country-staging-phl",
+    "proxyPath": "/external-api/herbalife-hub-country-staging-phl",
+    "target": "https://hbl-ncapp-api-uat-philippines.estuary.solutions/auth"
+  },
+  {
+    "id": "herbalife-hub-country-staging-sg",
+    "proxyPath": "/external-api/herbalife-hub-country-staging-sg",
+    "target": "https://hbl-ncapp-api-uat-singapore.estuary.solutions/auth"
+  },
+  {
+    "id": "herbalife-hub-country-staging-tw",
+    "proxyPath": "/external-api/herbalife-hub-country-staging-tw",
+    "target": "https://hbl-ncapp-api-uat-taiwan.estuary.solutions/auth"
+  },
+  {
+    "id": "herbalife-hub-country-staging-th",
+    "proxyPath": "/external-api/herbalife-hub-country-staging-th",
+    "target": "https://hbl-ncapp-api-uat-thailand.estuary.solutions/auth"
+  },
+  {
+    "id": "herbalife-hub-country-staging-pr",
+    "proxyPath": "/external-api/herbalife-hub-country-staging-pr",
+    "target": "https://hbl-ncapp-api-uat-usa.estuary.solutions/auth"
+  },
+  {
+    "id": "herbalife-hub-country-production-jp",
+    "proxyPath": "/external-api/herbalife-hub-country-production-jp",
+    "target": "https://jp-api.herbalifehub.com/auth"
+  },
+  {
+    "id": "herbalife-hub-country-production-kr",
+    "proxyPath": "/external-api/herbalife-hub-country-production-kr",
+    "target": "https://kr-api.herbalifehub.com/auth"
+  },
+  {
+    "id": "herbalife-hub-country-production-my",
+    "proxyPath": "/external-api/herbalife-hub-country-production-my",
+    "target": "https://my-api.herbalifehub.com/auth"
+  },
+  {
+    "id": "herbalife-hub-country-production-phl",
+    "proxyPath": "/external-api/herbalife-hub-country-production-phl",
+    "target": "https://ph-api.herbalifehub.com/auth"
+  },
+  {
+    "id": "herbalife-hub-country-production-sg",
+    "proxyPath": "/external-api/herbalife-hub-country-production-sg",
+    "target": "https://sg-api.herbalifehub.com/auth"
+  },
+  {
+    "id": "herbalife-hub-country-production-tw",
+    "proxyPath": "/external-api/herbalife-hub-country-production-tw",
+    "target": "https://tw-api.herbalifehub.com/auth"
+  },
+  {
+    "id": "herbalife-hub-country-production-th",
+    "proxyPath": "/external-api/herbalife-hub-country-production-th",
+    "target": "https://th-api.herbalifehub.com/auth"
   }
 ]

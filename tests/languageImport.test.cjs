@@ -63,7 +63,7 @@ test('Partner Hub sends isolated multipart upload with the Swagger route and fie
 test('all configured environments resolve to the same proxy in the client, webpack and Vercel', () => {
   const webpackProxies = require('../webpack.config').devServer.proxy;
   const rewrites = require('../vercel.json').rewrites;
-  assert.equal(proxies.length, 13);
+  assert.equal(proxies.length, 39);
   assert.equal(new Set(proxies.map(proxy => proxy.target)).size, proxies.length);
   assert.equal(new Set(proxies.map(proxy => proxy.proxyPath)).size, proxies.length);
   for (const proxy of proxies) {
