@@ -49,7 +49,7 @@ function QuickDrafts() {
     e.preventDefault();
     if (isSaving) return;
     setValidationError('');
-    if ((isEpicTypeRequired || draftEpicType) && (isLoadingEpicTypes || !epicTypeOptions.some(option => option.id === draftEpicType))) {
+    if (isEpicTypeRequired && (isLoadingEpicTypes || !epicTypeOptions.some(option => option.id === draftEpicType))) {
       setValidationError('Please select an Epic Type.');
       return;
     }
@@ -74,7 +74,7 @@ function QuickDrafts() {
       subject: draftSubject,
       hours,
       trackerId: draftTracker,
-      epicType: draftEpicType,
+      ...(isEpicTypeRequired ? { epicType: draftEpicType } : {}),
       activityId: draftActivity,
       spentOn: draftDate
     });
@@ -98,6 +98,10 @@ function QuickDrafts() {
     setEpicTypeOptions([]);
     setIsLoadingEpicTypes(true);
     setEpicTypesError('');
+    if (!isEpicTypeRequired) {
+      setIsLoadingEpicTypes(false);
+      return () => controller.abort();
+    }
     apiRedmine.getQuickDraftOptions(draftTracker, controller.signal)
       .then(response => {
         if (controller.signal.aborted) return;
@@ -160,7 +164,7 @@ function QuickDrafts() {
               ))}
             </select>
           </div>
-          <div className="space-y-1">
+          {isEpicTypeRequired && <div className="space-y-1">
             <label htmlFor="draft-epic-type" className="text-xs font-bold text-slate-700">Epic Type {isEpicTypeRequired && <span className="text-red-500" aria-hidden="true">*</span>}</label>
             <select
               id="draft-epic-type"
@@ -174,7 +178,7 @@ function QuickDrafts() {
               {epicTypeOptions.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
             </select>
             {epicTypesError && <p role="alert" className="text-xs text-rose-600">{epicTypesError} <button type="button" onClick={() => setOptionsReload(value => value + 1)} className="underline cursor-pointer">Retry</button></p>}
-          </div>
+          </div>}
           <div className="flex gap-2">
             <input
               type="number"
