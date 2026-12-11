@@ -1,6 +1,8 @@
 import React from 'react';
 import { isAxiosError } from 'axios';
 
+import RedmineTaskModal, { TaskDialog } from './RedmineTaskModal';
+import RedmineCreateTaskTab from './RedmineCreateTaskTab';
 import { useStore } from '@/store';
 import { apiRedmine } from '@/services/apiRedmine';
 
@@ -42,6 +44,10 @@ const RedmineExplorerTab: React.FC = () => {
     }
   } = useStore();
   const redmineBaseUrl = redmineUrl || '#';
+  const [editingTaskId, setEditingTaskId] = React.useState<number | null>(null);
+  const [creatingChild, setCreatingChild] = React.useState<Task | null>(null);
+  const [creatingBusy, setCreatingBusy] = React.useState(false);
+  const [taskNotice, setTaskNotice] = React.useState('');
 
   const [globalProjectTreeData, setGlobalProjectTreeData] = React.useState<ProjectTree[] | null>(null);
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
@@ -389,6 +395,8 @@ const RedmineExplorerTab: React.FC = () => {
                     {Number(task.spent_hours || 0).toFixed(1)}h
                   </span>
 
+                  <button type="button" aria-label={`Add subtask to task #${task.id}`} disabled={!task.project?.id} onClick={event => { event.stopPropagation(); setCreatingChild(task); }} className="text-[11px] text-teal-700 px-2 py-1 border border-slate-200 rounded hover:bg-teal-50 cursor-pointer disabled:opacity-40">+ Subtask</button>
+                  <button type="button" aria-label={`Edit task #${task.id}`} onClick={event => { event.stopPropagation(); setEditingTaskId(task.id); }} className="text-[11px] text-teal-700 px-2 py-1 border border-slate-200 rounded hover:bg-teal-50 cursor-pointer">Edit</button>
                   <button
                     onClick={(e) => handleOpenLogTimeModal(e, task)}
                     title="Quick Log Time"
@@ -569,6 +577,15 @@ const RedmineExplorerTab: React.FC = () => {
 
   return (
     <div className="space-y-4 h-full flex flex-col">
+      {taskNotice && <p role="status" className="text-xs text-emerald-700">{taskNotice}</p>}
+      {editingTaskId !== null && <RedmineTaskModal key={editingTaskId} issueId={editingTaskId} onClose={() => setEditingTaskId(null)} onSaved={(issue, refreshRequired) => {
+        setTaskNotice(refreshRequired ? `Task #${issue.id} updated. Sync to refresh its details.` : `Task #${issue.id} updated successfully.`);
+        void fetchFullProjectTree(false);
+      }} />}
+      {creatingChild && creatingChild.project && <TaskDialog title={`Create subtask for #${creatingChild.id}`} busy={creatingBusy} onClose={() => setCreatingChild(null)}>
+        <RedmineCreateTaskTab initialFilters={scopeRef.current} onBusyChange={setCreatingBusy} initialProjectId={creatingChild.project.id} initialTrackerId={creatingChild.tracker?.id} initialParent={creatingChild} onCreated={() => { setTaskNotice('Subtask created successfully.'); setCreatingChild(null); void fetchFullProjectTree(false); }} />
+      </TaskDialog>}
+
       <div className="flex flex-col xl:flex-row gap-3 justify-between items-start xl:items-center pb-4 border-b border-slate-100">
         <div className="flex flex-wrap items-center gap-3">
           <button

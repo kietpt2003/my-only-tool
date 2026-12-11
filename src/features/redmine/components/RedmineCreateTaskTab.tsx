@@ -1,6 +1,10 @@
 import React from 'react';
 
 import { useStore } from '@/store';
+import RedmineIssueFields from './RedmineIssueFields';
+import RedmineAttachments, { IssueUpload } from './RedmineAttachments';
+import { IssueFormData, IssueValue, issuePayload, mergeFormValues } from './issueForm';
+import { CreationTask, TaskCreationScope, taskCreationOptions } from './taskCreationFilters';
 import { apiRedmine } from '@/services/apiRedmine';
 
 interface ProjectNode {
@@ -10,498 +14,182 @@ interface ProjectNode {
   identifier?: string;
 }
 
-interface TaskNode {
-  id: number;
-  subject: string;
-  parent?: { id: number };
-  isVirtual?: boolean;
+interface CreateTaskProps {
+  initialProjectId?: number;
+  initialFilters?: TaskCreationScope;
+  initialTrackerId?: number;
+  initialParent?: { id: number; subject: string };
+  onCreated?: () => void;
+  onBusyChange?: (busy: boolean) => void;
 }
 
-interface TaskOption {
-  id: string | number;
-  name: string;
-}
+const RedmineCreateTaskTab: React.FC<CreateTaskProps> = ({ initialProjectId, initialTrackerId, initialParent, initialFilters, onCreated, onBusyChange }) => {
+  const { redmineUserStore: { redmineUrl } } = useStore();
+  const [projects, setProjects] = React.useState<ProjectNode[]>([]);
+  const [tasksByProject, setTasksByProject] = React.useState<Record<string, CreationTask[]>>({});
+  const [scope, setScope] = React.useState<TaskCreationScope>(initialFilters || { onlyMyTasks: false, recentOnly: true, includeInactiveProjects: false, favoritesOnly: false });
+  const scopeRef = React.useRef(scope);
+  const filtersInitialized = React.useRef(Boolean(initialFilters));
+  const treeRequest = React.useRef<AbortController | null>(null);
+  const [isTreeLoading, setIsTreeLoading] = React.useState(true);
+  const [treeError, setTreeError] = React.useState('');
+  const [syncedAt, setSyncedAt] = React.useState('Never');
+  const [projectId, setProjectId] = React.useState(initialProjectId ? String(initialProjectId) : '');
+  const [parentId, setParentId] = React.useState(initialParent ? String(initialParent.id) : '');
+  const [projectSearch, setProjectSearch] = React.useState('');
+  const [taskSearch, setTaskSearch] = React.useState('');
+  const [tracker, setTracker] = React.useState(initialTrackerId ? String(initialTrackerId) : '');
+  const [form, setForm] = React.useState<IssueFormData | null>(null);
+  const [values, setValues] = React.useState<Record<string, IssueValue>>({});
+  const [uploads, setUploads] = React.useState<IssueUpload[]>([]);
+  const [isUploading, setIsUploading] = React.useState(false);
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [isSaving, setIsSaving] = React.useState(false);
+  const [error, setError] = React.useState('');
+  const [notice, setNotice] = React.useState('');
+  const [reload, setReload] = React.useState(0);
 
-interface CustomFieldConfig {
-  id: string | number;
-  options: Array<{ value: string; label: string } | string>;
-}
-
-function buildProjectTree(projects: any[]) {
-  const projectMap: any = {};
-  const tree: any[] = [];
-  projects.forEach((p) => { projectMap[p.id] = { ...p, children: [] }; });
-  projects.forEach((p) => {
-    const projectType = p.custom_fields?.find((cf: any) => cf.name === "Project Type")?.value;
-    let parentProject = null;
-    if (p.parent?.id) parentProject = projectMap[p.parent.id];
-    else if (projectType) parentProject = Object.values(projectMap).find((parent: any) => parent.name === projectType);
-    if (parentProject) parentProject.children.push(projectMap[p.id]);
-    else tree.push(projectMap[p.id]);
-  });
-  return tree;
-}
-
-function flattenProjectTree(projects: any[], level = 0) {
-  let flat: ProjectNode[] = [];
-  projects.forEach((p) => {
-    flat.push({ id: p.id, name: p.name, level: level, identifier: p?.identifier || "" });
-    if (p.children && p.children.length > 0) flat = flat.concat(flattenProjectTree(p.children, level + 1));
-  });
-  return flat;
-}
-
-function processTaskHierarchy(tasks: any[]) {
-  if (!tasks || tasks.length === 0) return [];
-  let ordered: TaskNode[] = [];
-  const parents = tasks.filter((t) => !t.parent);
-  const children = tasks.filter((t) => t.parent);
-
-  parents.forEach((p) => {
-    ordered.push(p);
-    const subTasks = children.filter((c) => c.parent.id === p.id);
-    ordered.push(...subTasks);
-  });
-
-  children.forEach((c) => {
-    if (!ordered.find((ot) => ot.id === c.id)) {
-      const alreadyAddedParent = ordered.find((ot) => ot.id === c.parent.id);
-      if (!alreadyAddedParent) {
-        ordered.push({ id: c.parent.id, subject: c.parent.subject || `PARENT TASK #${c.parent.id}`, isVirtual: true });
-      }
-      ordered.push(c);
-    }
-  });
-  return ordered;
-}
-
-const RedmineCreateTaskTab: React.FC = () => {
-  const {
-    redmineUserStore: {
-      redmineUrl
-    }
-  } = useStore();
-  const redmineBaseUrl = redmineUrl || '#';
-
-  const [allProjects, setAllProjects] = React.useState<ProjectNode[]>([]);
-  const [allTasks, setAllTasks] = React.useState<TaskNode[]>([]);
-  const [isLoadingProjects, setIsLoadingProjects] = React.useState<boolean>(true);
-  const [trackers, setTrackers] = React.useState<TaskOption[]>([]);
-  const [statuses, setStatuses] = React.useState<TaskOption[]>([]);
-  const [priorities, setPriorities] = React.useState<TaskOption[]>([]);
-  const [assignees, setAssignees] = React.useState<TaskOption[]>([]);
-  const [doneRatios, setDoneRatios] = React.useState<TaskOption[]>([]);
-  const [customFieldConfigs, setCustomFieldConfigs] = React.useState<Record<string, CustomFieldConfig>>({});
-  const [isLoadingOptions, setIsLoadingOptions] = React.useState<boolean>(false);
-  const [projectSearch, setProjectSearch] = React.useState<string>('');
-  const [taskSearch, setTaskSearch] = React.useState<string>('');
-  const [showProjectList, setShowProjectList] = React.useState<boolean>(false);
-  const [showTaskList, setShowTaskList] = React.useState<boolean>(false);
-  const [selectedProjectId, setSelectedProjectId] = React.useState<string>('');
-  const [selectedParentTaskId, setSelectedParentTaskId] = React.useState<string>('');
-  const [subject, setSubject] = React.useState<string>('');
-  const [trackerId, setTrackerId] = React.useState<string>('');
-  const [statusId, setStatusId] = React.useState<string>('');
-  const [priorityId, setPriorityId] = React.useState<string>('2'); // Default Normal
-  const [assigneeId, setAssigneeId] = React.useState<string>('');
-  const [doneRatio, setDoneRatio] = React.useState<string>('0');
-  const [epicName, setEpicName] = React.useState<string>('');
-  const [epicType, setEpicType] = React.useState<string>('');
-  const [wbs, setWbs] = React.useState<string>('');
-  const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
-
-  const isFormDisabled = !selectedProjectId || isLoadingOptions;
-
-  const projectRef = React.useRef<HTMLDivElement>(null);
-  const taskRef = React.useRef<HTMLDivElement>(null);
-
-  const fetchTasksAndOptions = async (projectId: string) => {
-    setIsLoadingOptions(true);
-    setAllTasks([]);
-
-    // Reset defaults
-    setTrackerId('5');
-    setPriorityId('2');
-    setDoneRatio('0');
-    setAssigneeId('');
-    setEpicName('');
-    setEpicType('');
-    setWbs('');
-    setCustomFieldConfigs({});
-
+  const loadTree = async (forceReload = false, nextScope = scopeRef.current) => {
+    treeRequest.current?.abort();
+    const request = new AbortController();
+    treeRequest.current = request;
+    setIsTreeLoading(true); setTreeError('');
     try {
-      const resTasks = await apiRedmine.getProjectTasks(projectId);
-      if (resTasks.data?.tasks) {
-        setAllTasks(processTaskHierarchy(resTasks.data.tasks));
+      const favorites = await apiRedmine.getFavoriteProjects(request.signal);
+      if (request.signal.aborted) return;
+      if (!filtersInitialized.current) {
+        filtersInitialized.current = true;
+        nextScope = { ...nextScope, favoritesOnly: favorites.data.projectIds.length > 0 };
+        scopeRef.current = nextScope;
+        setScope(nextScope);
       }
-
-      const resOpt = await apiRedmine.getProjectTaskOptions(projectId);
-      const dataOpt = resOpt.data?.data;
-      if (dataOpt) {
-        setTrackers(dataOpt.trackers || []);
-        setPriorities(dataOpt.priorities || []);
-        setDoneRatios(dataOpt.doneRatios || []);
-        setCustomFieldConfigs(dataOpt.customFields || {});
-
-        const assigneesList = dataOpt.assignees || [];
-        setAssignees(assigneesList);
-
-        const meOption = assigneesList.find((a: any) => a.name.includes("<< me >>"));
-        if (meOption) setAssigneeId('me');
-      }
-    } catch (err) {
-      console.error("Failed to fetch task options", err);
-    } finally {
-      setIsLoadingOptions(false);
-    }
-  };
-
-  const handleSelectProject = (proj: ProjectNode) => {
-    setSelectedProjectId(proj.id.toString());
-    setProjectSearch(`[${proj.id}] ${proj.name}`);
-    setShowProjectList(false);
-
-    setSelectedParentTaskId('');
-    setTaskSearch('');
-
-    fetchTasksAndOptions(proj.id.toString());
-  };
-
-  const handleSelectTask = (task: TaskNode | null) => {
-    if (!task) {
-      setSelectedParentTaskId('');
-      setTaskSearch('-- No Parent (Main Task) --');
-    } else {
-      setSelectedParentTaskId(task.id.toString());
-      setTaskSearch(`[${task.id}] ${task.subject}`);
-    }
-    setShowTaskList(false);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedProjectId || !subject) {
-      alert("Please select a project and enter a subject.");
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      const custom_fields: Array<{ id: string | number; value: string }> = [];
-
-      if (epicName.trim() && customFieldConfigs["Epic Name"]) {
-        custom_fields.push({ id: customFieldConfigs["Epic Name"].id, value: epicName.trim() });
-      }
-
-      if (epicType && customFieldConfigs["Epic Type"]) {
-        custom_fields.push({ id: customFieldConfigs["Epic Type"].id, value: epicType });
-      }
-      if (wbs && customFieldConfigs["WBS"]) {
-        custom_fields.push({ id: customFieldConfigs["WBS"].id, value: wbs });
-      }
-
-      const payload = {
-        project_id: selectedProjectId,
-        subject: subject,
-        parent_issue_id: selectedParentTaskId || null,
-        tracker_id: trackerId,
-        status_id: statusId,
-        priority_id: priorityId,
-        assigned_to_id: assigneeId || undefined,
-        done_ratio: doneRatio ? parseInt(doneRatio, 10) : undefined,
-        custom_fields: custom_fields.length > 0 ? custom_fields : undefined,
-      };
-
-      const res = await apiRedmine.createTask(payload);
-
-      if (res.status === 200 || res.status === 201) {
-        alert("✅ Task Created!");
-        setSubject('');
-        fetchTasksAndOptions(selectedProjectId); // Refresh list
-      } else {
-        alert("Failed to create task.");
-      }
+      const response = nextScope.favoritesOnly && !favorites.data.projectIds.length
+        ? { data: [] }
+        : await apiRedmine.getFullProjectTree(forceReload, nextScope.onlyMyTasks, request.signal, nextScope.recentOnly, nextScope.includeInactiveProjects, nextScope.favoritesOnly ? favorites.data.projectIds : undefined);
+      if (request.signal.aborted) return;
+      const options = taskCreationOptions(response.data);
+      setProjects(options.projects);
+      setTasksByProject(options.tasksByProject);
+      setSyncedAt(new Date().toLocaleString());
     } catch (error: any) {
-      console.error("Error creating task:", error);
-      alert(`❌ Error: ${error.response?.data?.message || 'Failed to create task.'}`);
+      if (request.signal.aborted) return;
+      setTreeError(error.response?.data?.message || 'Unable to load projects and parent tasks. Please try Sync Now.');
+      setProjects([]); setTasksByProject({});
     } finally {
-      setIsSubmitting(false);
+      if (!request.signal.aborted) setIsTreeLoading(false);
     }
   };
-
-  const highlightText = (text: string, query: string) => {
-    if (!query.trim() || !text) return text;
-    const safeQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`(${safeQuery})`, 'gi');
-    return text.toString().split(regex).map((part, idx) =>
-      regex.test(part) ? <mark key={idx} className="bg-yellow-200 text-slate-900 rounded-sm px-0.5">{part}</mark> : part
-    );
+  React.useEffect(() => {
+    void loadTree();
+    return () => treeRequest.current?.abort();
+  }, []);
+  const changeFilter = (key: keyof TaskCreationScope, value: boolean) => {
+    const nextScope = { ...scopeRef.current, [key]: value };
+    filtersInitialized.current = true;
+    scopeRef.current = nextScope;
+    setScope(nextScope);
+    void loadTree(key === 'recentOnly' && !value, nextScope);
   };
-
-  const getCustomFieldOptions = (fieldName: string) => {
-    const config = customFieldConfigs[fieldName];
-    if (!config || !config.options) return [];
-
-    return config.options.map((opt: any) => {
-      // Ép kiểu chuẩn: Xử lý trường hợp opt là string hoặc object lồng
-      let rawValue = opt.value ?? opt;
-      let rawLabel = opt.label ?? opt;
-
-      // Nếu rawValue/rawLabel vô tình vẫn là một Object {id, name}, bóc tách nó ra
-      const finalValue = typeof rawValue === 'object' && rawValue !== null ? rawValue.value || rawValue.name || rawValue.id : rawValue;
-      const finalLabel = typeof rawLabel === 'object' && rawLabel !== null ? rawLabel.label || rawLabel.name || rawLabel.id : rawLabel;
-
-      return {
-        value: String(finalValue),
-        label: String(finalLabel)
-      };
-    });
-  };
-
-  const filteredProjects = allProjects.filter(p =>
-    p.name.toLowerCase().includes(projectSearch.toLowerCase()) ||
-    p.id.toString().includes(projectSearch.toLowerCase())
-  );
-
-  const filteredTasks = allTasks.filter(t =>
-    t.subject.toLowerCase().includes(taskSearch.toLowerCase()) ||
-    t.id.toString().includes(taskSearch.toLowerCase())
-  );
+  const tasks = tasksByProject[projectId] || [];
+  const projectInScope = projects.some(project => String(project.id) === projectId);
+  const parentInScope = !parentId || tasks.some(task => String(task.id) === parentId);
 
   React.useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (projectRef.current && !projectRef.current.contains(event.target as Node)) {
-        setShowProjectList(false);
-      }
-      if (taskRef.current && !taskRef.current.contains(event.target as Node)) {
-        setShowTaskList(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    if (!projectId) { setForm(null); setIsLoading(false); return; }
+    const request = new AbortController();
+    setIsLoading(true);
+    setError('');
+    const params: Record<string, string> = {};
+    if (parentId) params.parent_issue_id = parentId;
+    if (tracker) params.tracker_id = tracker;
+    apiRedmine.getProjectTaskOptions(projectId, params, request.signal).then(response => {
+      if (request.signal.aborted) return;
+      if (!response.data.data.fields?.length) throw new Error('This project has no available task form.');
+      const next = response.data.data;
+      setForm(next);
+      setValues(previous => mergeFormValues(next.fields, previous));
+    }).catch(error => {
+      if (request.signal.aborted) return;
+      setForm(null);
+      setError(error.response?.data?.message || error.message || 'Unable to load task options.');
+    }).finally(() => { if (!request.signal.aborted) setIsLoading(false); });
+    return () => request.abort();
+  }, [projectId, parentId, tracker, reload]);
 
-  // 1. LOAD PROJECT BAN ĐẦU
-  React.useEffect(() => {
-    let isMounted = true;
-    const loadInitData = async () => {
-      try {
-        const resProj = await apiRedmine.getProjects();
-        if (isMounted && resProj.data?.projects) {
-          const projectTree = buildProjectTree(resProj.data.projects);
-          const flatProjects = flattenProjectTree(projectTree);
-          setAllProjects(flatProjects);
-        }
+  const change = (key: string, value: IssueValue) => {
+    setNotice('');
+    setValues(previous => ({ ...previous, [key]: value }));
+    if (key === 'tracker_id') setTracker(String(value));
+  };
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!form || isLoading || isSaving || isUploading || isTreeLoading || treeError || !projectInScope || !parentInScope) return;
+    setIsSaving(true); setError(''); setNotice('');
+    try {
+      const payload = issuePayload(form.fields.filter(field => !['project_id', 'parent_issue_id'].includes(field.key)), values);
+      await apiRedmine.createTask({ ...payload, project_id: projectId, parent_issue_id: parentId || null, ...(uploads.length ? { uploads } : {}) });
+      setNotice('Task created successfully.');
+      setValues({}); setUploads([]); setReload(value => value + 1);
+      void loadTree(true);
+      onCreated?.();
+    } catch (error: any) { setError(error.response?.data?.message || 'Unable to create task.'); }
+    finally { setIsSaving(false); }
+  };
+  const busy = isSaving || isUploading;
+  React.useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
+  const visibleFields = form?.fields.filter(field => !['project_id', 'parent_issue_id'].includes(field.key)) || [];
+  const selectedProject = projects.find(project => String(project.id) === projectId);
+  const selectedTask = tasks.find(task => String(task.id) === parentId) || initialParent;
 
-        const resStatus = await apiRedmine.getStatuses();
-        if (isMounted && resStatus.data?.statuses) {
-          setStatuses(resStatus.data.statuses);
-          const newStatus = resStatus.data.statuses.find((s: any) => s.name.toLowerCase() === 'new') || resStatus.data.statuses[0];
-          if (newStatus) setStatusId(newStatus.id.toString());
-        }
-      } catch (error) {
-        console.error("Failed to load initial data", error);
-      } finally {
-        if (isMounted) setIsLoadingProjects(false);
-      }
-    };
-    loadInitData();
-    return () => { isMounted = false; };
-  }, []);
-
-  return (
-    <div className="space-y-6">
-      <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wide pb-2 border-b border-slate-100 flex items-center gap-2">
-        <span className="text-lg">🆕</span> Create New Task / Sub-task
-      </h3>
-
-      <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs max-w-4xl space-y-6">
-
-        {/* EXPLORER STYLE: PROJECT */}
-        <div className="space-y-1.5 relative" ref={projectRef}>
-          <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Target Project <span className="text-rose-500">*</span></label>
-          <input
-            type="text"
-            placeholder={isLoadingProjects ? "Loading projects..." : "🔍 Search project name or ID..."}
-            disabled={isLoadingProjects}
-            value={projectSearch}
-            onChange={e => { setProjectSearch(e.target.value); setShowProjectList(true); }}
-            onFocus={() => setShowProjectList(true)}
-            className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-slate-50 focus:bg-white outline-none focus:border-teal-500 transition-colors"
-          />
-
-          {showProjectList && (
-            <div className="absolute z-50 w-full mt-1 max-h-[300px] overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-xl py-1">
-              {filteredProjects.map(p => (
-                <div
-                  key={`p-${p.id}`}
-                  onClick={() => handleSelectProject(p)}
-                  className="flex items-center gap-2 px-3 py-2 hover:bg-teal-50 cursor-pointer transition-colors border-b border-slate-50 last:border-0"
-                  style={{ paddingLeft: `${p.level * 16 + 12}px` }}
-                >
-                  <span className="text-slate-400 text-xs">{p.level === 0 ? "📂" : "📁"}</span>
-                  <span className="text-xs font-bold text-slate-800 truncate">
-                    <a href={`${redmineBaseUrl}/projects/${p?.identifier || p.id}`} target="_blank" rel="noreferrer" className="text-teal-600 hover:underline px-1 py-0.5 bg-slate-100 rounded" onClick={e => e.stopPropagation()}>
-                      #{highlightText(p.id.toString(), projectSearch)}
-                    </a>
-                    <span className="ml-1.5">{highlightText(p.name, projectSearch)}</span>
-                  </span>
-                </div>
-              ))}
-              {filteredProjects.length === 0 && <div className="p-3 text-center text-xs text-slate-400">No project found.</div>}
-            </div>
-          )}
-        </div>
-
-        {/* EXPLORER STYLE: PARENT TASK */}
-        <div className="space-y-1.5 relative" ref={taskRef}>
-          <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Parent Task (Optional)</label>
-          <input
-            type="text"
-            placeholder={!selectedProjectId ? "🔍 Search task name or #ID..." : "🔍 Search task name or #ID..."}
-            disabled={isFormDisabled}
-            value={taskSearch}
-            onChange={e => { setTaskSearch(e.target.value); setShowTaskList(true); }}
-            onFocus={() => setShowTaskList(true)}
-            className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-slate-50 focus:bg-white outline-none focus:border-teal-500 transition-colors disabled:opacity-50 disabled:bg-slate-100"
-          />
-
-          {showTaskList && selectedProjectId && (
-            <div className="absolute z-50 w-full mt-1 max-h-[300px] overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-xl py-1">
-              <div onClick={() => handleSelectTask(null)} className="px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 border-b border-slate-100 cursor-pointer">
-                -- No Parent (Main Task) --
-              </div>
-
-              {isLoadingOptions ? (
-                <div className="p-4 text-center text-xs text-slate-400 animate-pulse">Loading tasks...</div>
-              ) : (
-                filteredTasks.map(t => (
-                  <div
-                    key={`t-${t.id}`}
-                    onClick={() => handleSelectTask(t)}
-                    className="flex items-center gap-2 px-3 py-2 hover:bg-teal-50 cursor-pointer transition-colors border-b border-slate-50 last:border-0"
-                  >
-                    <span className="text-slate-400 text-[10px]">{t.parent ? "\u00A0\u00A0\u00A0\u00A0🔹" : "📦"}</span>
-                    <span className="text-xs font-semibold text-slate-800 truncate">
-                      <a href={`${redmineBaseUrl}/issues/${t.id}`} target="_blank" rel="noreferrer" className="text-teal-600 font-mono hover:underline px-1 py-0.5 bg-slate-100 rounded" onClick={e => e.stopPropagation()}>
-                        #{highlightText(t.id.toString(), taskSearch)}
-                      </a>
-                      <span className="ml-1.5">{highlightText(t.subject, taskSearch)}</span>
-                    </span>
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-
-        <hr className="border-slate-100" />
-
-        {/* TASK SUBJECT */}
-        <div className="space-y-1.5 relative">
-          <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Task Subject <span className="text-rose-500">*</span></label>
-          <input
-            type="text"
-            required
-            disabled={isFormDisabled}
-            placeholder="Enter task title..."
-            value={subject}
-            onChange={e => setSubject(e.target.value)}
-            className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:border-teal-500 disabled:opacity-50 disabled:bg-slate-50 transition-colors"
-          />
-          {isLoadingOptions && (
-            <div className="absolute top-1/2 right-3 translate-y-[-20%] text-slate-400 animate-spin text-sm">↻</div>
-          )}
-        </div>
-
-        {/* 2-COLUMN LAYOUT ROWS */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700">Tracker <span className="text-rose-500">*</span></label>
-            <select required disabled={isFormDisabled} value={trackerId} onChange={e => setTrackerId(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:border-teal-500 disabled:opacity-50 disabled:bg-slate-50 cursor-pointer">
-              {trackers.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700">Status <span className="text-rose-500">*</span></label>
-            <select disabled value={statusId} onChange={e => setStatusId(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-slate-100 text-slate-500 font-bold outline-none cursor-not-allowed disabled:opacity-70">
-              {statuses.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700">Priority <span className="text-rose-500">*</span></label>
-            <select disabled={isFormDisabled} value={priorityId} onChange={e => setPriorityId(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:border-teal-500 disabled:opacity-50 disabled:bg-slate-50 cursor-pointer">
-              {priorities.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700">Assignee</label>
-            <select disabled={isFormDisabled} value={assigneeId} onChange={e => setAssigneeId(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:border-teal-500 disabled:opacity-50 disabled:bg-slate-50 cursor-pointer">
-              <option value="">-- Unassigned --</option>
-              {assignees.map((m, idx) => <option key={`${m.id}-${idx}`} value={m.id}>{m.name}</option>)}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700">% Done</label>
-            <select disabled={isFormDisabled} value={doneRatio} onChange={e => setDoneRatio(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:border-teal-500 disabled:opacity-50 disabled:bg-slate-50 cursor-pointer">
-              {doneRatios.map(dr => <option key={dr.id} value={dr.id}>{dr.name}</option>)}
-              {doneRatios.length === 0 && <option value="0">0 %</option>}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="redmine-epic-name" className="text-xs font-bold text-slate-700">Epic Name</label>
-            <input
-              id="redmine-epic-name"
-              type="text"
-              disabled={isFormDisabled || !customFieldConfigs["Epic Name"]}
-              value={epicName}
-              onChange={e => setEpicName(e.target.value)}
-              placeholder="Enter Epic Name"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:border-teal-500 disabled:opacity-50 disabled:bg-slate-50"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700">Epic Type</label>
-            <select disabled={isFormDisabled} value={epicType} onChange={e => setEpicType(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:border-teal-500 disabled:opacity-50 disabled:bg-slate-50 cursor-pointer">
-              <option value="">-- Select Epic Type --</option>
-              {getCustomFieldOptions("Epic Type").map((opt: any, idx) => (
-                <option key={idx} value={opt.value}>{opt.label}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700">WBS</label>
-            <select disabled={isFormDisabled} value={wbs} onChange={e => setWbs(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:border-teal-500 disabled:opacity-50 disabled:bg-slate-50 cursor-pointer">
-              <option value="">-- Select WBS --</option>
-              {getCustomFieldOptions("WBS").map((opt: any, idx) => (
-                <option key={idx} value={opt.value}>{opt.label}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-1.5"></div>
-
-        </div>
-
-        <button
-          type="submit"
-          disabled={isFormDisabled || isSubmitting}
-          className="w-full mt-2 py-3 bg-slate-900 hover:bg-teal-600 text-white font-bold rounded-lg text-sm shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex justify-center items-center gap-2"
-        >
-          {isSubmitting ? <><span className="animate-spin text-lg leading-none">↻</span> Creating...</> : 'Create Task'}
-        </button>
-
-      </form>
+  return <div className="space-y-4">
+    <h3 className="text-sm font-bold text-slate-800">Create New Task / Sub-task</h3>
+    <div className="flex flex-wrap items-center gap-3 pb-4 border-b border-slate-100">
+      <button type="button" disabled={busy || isTreeLoading} onClick={() => { void loadTree(true); setReload(value => value + 1); }} className="px-4 py-2 bg-slate-900 hover:bg-teal-600 text-white text-xs font-bold rounded-xl cursor-pointer disabled:opacity-50 flex items-center gap-1.5 shadow-md">
+        <svg className={`w-3.5 h-3.5 ${isTreeLoading ? 'animate-spin' : ''}`} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
+        Sync Now
+      </button>
+      {([
+        ['onlyMyTasks', 'Only My Tasks'],
+        ['recentOnly', 'Created: Last 2 Months'],
+        ['includeInactiveProjects', 'Include Inactive Projects'],
+        ['favoritesOnly', '★ Only Favorite Projects'],
+      ] as const).map(([key, label]) => <label key={key} className="flex items-center gap-2 cursor-pointer bg-white border border-slate-200 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50">
+        <input type="checkbox" disabled={busy} checked={scope[key]} onChange={event => changeFilter(key, event.target.checked)} className="accent-teal-600 cursor-pointer w-4 h-4 rounded" />
+        {label}
+      </label>)}
     </div>
-  );
+    <p role="status" className="text-xs text-slate-500">{isTreeLoading ? 'Syncing projects and parent tasks...' : `${projects.length} projects · Last synced: ${syncedAt}`}</p>
+    {treeError && <p role="alert" className="text-sm text-rose-600">{treeError}</p>}
+    {!isTreeLoading && !treeError && !projects.length && <p role="status" className="text-xs text-slate-500">No projects match the current filters.</p>}
+    {!isTreeLoading && !treeError && ((projectId && !projectInScope) || !parentInScope) && <p role="alert" className="text-xs text-amber-700">The selected project or parent task is outside the current filters. Choose an available option or adjust the filters before creating a task.</p>}
+    <form onSubmit={submit} className="bg-white border border-slate-200 rounded-2xl p-5 max-w-4xl space-y-5">
+      <label className="block space-y-1.5 text-xs font-bold text-slate-700">Target Project <span className="text-red-500">*</span>
+        <input aria-label="Search projects" placeholder="Search project name or ID..." disabled={busy || isTreeLoading} value={projectSearch} onChange={event => setProjectSearch(event.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <select aria-label="Target Project" required disabled={busy || isTreeLoading || Boolean(treeError)} value={projectId} onChange={event => {
+          setProjectId(event.target.value); setParentId(''); setTracker(''); setValues({}); setForm(null); setNotice('');
+        }} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+          <option value="">-- Select Project --</option>
+          {projects.filter(project => String(project.id) === projectId || `${project.id} ${project.name}`.toLowerCase().includes(projectSearch.toLowerCase())).map(project => <option key={project.id} value={project.id}>{'　'.repeat(project.level)}#{project.id} {project.name}</option>)}
+          {projectId && !selectedProject && <option disabled value={projectId}>Project #{projectId} — outside current filters</option>}
+        </select>
+      </label>
+      {projectId && redmineUrl && <a href={`${redmineUrl}/projects/${selectedProject?.identifier || projectId}`} target="_blank" rel="noreferrer" className="inline-block text-xs text-teal-700 underline">Open project #{projectId} in Redmine</a>}
+      <label className="block space-y-1.5 text-xs font-bold text-slate-700">Parent Task (Optional)
+        <input aria-label="Search parent tasks" placeholder="Search task name or ID..." disabled={!projectInScope || busy || isTreeLoading || Boolean(treeError)} value={taskSearch} onChange={event => setTaskSearch(event.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <select aria-label="Parent Task" disabled={!projectInScope || busy || isTreeLoading || Boolean(treeError)} value={parentId} onChange={event => setParentId(event.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+          <option value="">-- No Parent (Main Task) --</option>
+          {tasks.filter(task => String(task.id) === parentId || `${task.id} ${task.subject}`.toLowerCase().includes(taskSearch.toLowerCase())).map(task => <option key={task.id} value={task.id}>{task.parent ? '　' : ''}#{task.id} {task.subject}</option>)}
+          {parentId && !tasks.some(task => String(task.id) === parentId) && <option disabled value={parentId}>#{parentId} {selectedTask?.subject || ''} — outside current filters</option>}
+        </select>
+      </label>
+      {parentId && redmineUrl && <a href={`${redmineUrl}/issues/${parentId}`} target="_blank" rel="noreferrer" className="inline-block text-xs text-teal-700 underline">Open parent task #{parentId} in Redmine</a>}
+      {isLoading && <p role="status" className="text-sm text-slate-500">Loading Redmine form...</p>}
+      <RedmineIssueFields fields={visibleFields} values={values} disabled={busy || isLoading} onChange={change} />
+      {form?.canUpload && <RedmineAttachments uploads={uploads} onChange={setUploads} onBusy={setIsUploading} disabled={busy} />}
+      {error && <p role="alert" className="text-sm text-rose-600">{error} <button type="button" disabled={busy} onClick={() => setReload(value => value + 1)} className="underline cursor-pointer">Retry loading form</button></p>}
+      {notice && <p role="status" className="text-sm text-emerald-700">{notice}</p>}
+      <button type="submit" disabled={!projectInScope || !parentInScope || Boolean(treeError) || !form || busy || isLoading || isTreeLoading} className="px-5 py-2 bg-teal-600 text-white rounded-lg text-sm font-bold cursor-pointer disabled:opacity-50">{isSaving ? 'Creating...' : isUploading ? 'Uploading...' : 'Create Task'}</button>
+    </form>
+  </div>;
 };
-
 export default RedmineCreateTaskTab;
