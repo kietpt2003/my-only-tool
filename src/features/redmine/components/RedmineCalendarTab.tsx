@@ -1,11 +1,13 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
+import RedmineTaskModal, { TaskEditMode } from './RedmineTaskModal';
+import { RedmineIssue } from './issueForm';
 import { apiRedmine, MonthlyStatusPayload } from '@/services/apiRedmine';
 
 type CalendarLog = MonthlyStatusPayload['logs'][number];
 
 // Keep hover state local so opening details does not render the whole month again.
-const CalendarLogCard: React.FC<{ log: CalendarLog; href: string }> = ({ log, href }) => {
+const CalendarLogCard: React.FC<{ log: CalendarLog; href: string; issue?: RedmineIssue; onEdit: (id: number, mode: TaskEditMode) => void }> = ({ log, href, issue, onEdit }) => {
   const tooltipId = React.useId();
   const tooltipRef = React.useRef<HTMLDivElement>(null);
   const closeTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -87,6 +89,11 @@ const CalendarLogCard: React.FC<{ log: CalendarLog; href: string }> = ({ log, hr
         <span className="text-teal-700 font-mono">#{log.issueId}</span>
         {log.issueName && <span> · {log.issueName}</span>}
       </a>
+      <div className="flex flex-wrap gap-1 mt-1.5" onClick={event => event.stopPropagation()}>
+        <button type="button" disabled={!log.issueId} aria-label={`Update Status for task #${log.issueId}`} onClick={() => { close(); onEdit(log.issueId, 'status'); }} className="px-1.5 py-0.5 text-[10px] border border-slate-200 rounded text-teal-700 hover:bg-teal-50 cursor-pointer">Status{issue?.status ? `: ${issue.status.name}` : ''}</button>
+        <button type="button" disabled={!log.issueId} aria-label={`Update Done % for task #${log.issueId}`} onClick={() => { close(); onEdit(log.issueId, 'done'); }} className="px-1.5 py-0.5 text-[10px] border border-slate-200 rounded text-teal-700 hover:bg-teal-50 cursor-pointer">Done %{issue?.done_ratio !== undefined ? `: ${issue.done_ratio}%` : ''}</button>
+        <button type="button" disabled={!log.issueId} aria-label={`Edit task #${log.issueId}`} onClick={() => { close(); onEdit(log.issueId, 'edit'); }} className="px-1.5 py-0.5 text-[10px] border border-slate-200 rounded text-slate-600 hover:bg-slate-50 cursor-pointer">Edit</button>
+      </div>
       {anchor && createPortal(
         <div
           ref={tooltipRef}
@@ -109,6 +116,9 @@ const CalendarLogCard: React.FC<{ log: CalendarLog; href: string }> = ({ log, hr
 };
 
 const RedmineCalendarTab: React.FC = () => {
+  const [editing, setEditing] = React.useState<{ id: number; mode: TaskEditMode } | null>(null);
+  const [updatedIssues, setUpdatedIssues] = React.useState<Record<number, RedmineIssue>>({});
+  const [notice, setNotice] = React.useState('');
   const today = new Date();
   const [currentMonth, setCurrentMonth] = React.useState<number>(today.getMonth() + 1);
   const [currentYear, setCurrentYear] = React.useState<number>(today.getFullYear());
@@ -189,6 +199,13 @@ const RedmineCalendarTab: React.FC = () => {
 
   return (
     <div className="space-y-3">
+      {notice && <p role="status" className="text-xs text-emerald-700">{notice}</p>}
+      {editing && <RedmineTaskModal key={`${editing.id}-${editing.mode}`} issueId={editing.id} mode={editing.mode} onClose={() => setEditing(null)} onSaved={(issue, refreshRequired) => {
+        setUpdatedIssues(previous => ({ ...previous, [issue.id]: issue }));
+        if (issue.subject) setMonthData(previous => Object.fromEntries(Object.entries(previous).map(([date, day]) => [date, { ...day, logs: day.logs.map(log => log.issueId === issue.id ? { ...log, issueName: issue.subject!, project: issue.project?.name || log.project } : log) }])));
+        setNotice(refreshRequired ? `Task #${issue.id} updated. Reopen it to refresh its details.` : `Task #${issue.id} updated successfully.`);
+      }} />}
+
 
       {/* CALENDAR CONTROLS & PROGRESS */}
       <div className="flex flex-col xl:flex-row items-center justify-between gap-3 pb-3 border-b border-slate-100">
@@ -301,7 +318,7 @@ const RedmineCalendarTab: React.FC = () => {
 
               <div className="min-w-0 space-y-1.5">
                 {hasLogs && dayData.logs.map(log => (
-                  <CalendarLogCard key={log.id} log={log} href={`${redmineBaseUrl}/${log.issueId}`} />
+                  <CalendarLogCard key={log.id} log={log} href={`${redmineBaseUrl}/${log.issueId}`} issue={updatedIssues[log.issueId]} onEdit={(id, mode) => setEditing({ id, mode })} />
                 ))}
               </div>
             </div>
