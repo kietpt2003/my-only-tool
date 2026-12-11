@@ -1,3 +1,5 @@
+import type { IssueFormData, RedmineIssue } from '@/features/redmine/components/issueForm';
+import type { IssueUpload } from '@/features/redmine/components/RedmineAttachments';
 import { PREMIUM_ERROR } from '@/constants/premiumPlan';
 import { REDMINE_AUTHEN_ERROR } from '@/constants/redmine';
 import axios, { AxiosError } from 'axios';
@@ -37,6 +39,13 @@ axiosInstance.interceptors.response.use(
   async (error: AxiosError<BackendErrorData>) => {
     const status = error.response?.status;
     const data = error.response?.data;
+
+    // Issue validation, workflow permissions and missing issues must leave the app session intact.
+    const isTaskRequest = /^\/tasks(?:\/|$)/.test(error.config?.url || '');
+    if (isTaskRequest && status !== 401 && [400, 403, 404, 409, 422].includes(status || 0)
+      && !/link|session|password|configuration/i.test(data?.message || '')) {
+      return Promise.reject(error);
+    }
 
     if (status === 400 || status === 401 || status === 403 || status === 404) {
       const errorMessage = data?.message || '';
@@ -189,8 +198,20 @@ export const apiRedmine = {
     axiosInstance.get<{ tasks: any[] }>(`/projects/${projectId}/tasks`),
 
   // 5. TAB 3: TASK CREATION - TRUY VẤN DROPDOWN OPTIONS & TẠO ISSUE MỚI
-  getProjectTaskOptions: (projectId: number | string) =>
-    axiosInstance.get<{ success: boolean; data: any }>(`/projects/${projectId}/task-options`),
+  getProjectTaskOptions: (projectId: number | string, params?: Record<string, string>, signal?: AbortSignal) =>
+    axiosInstance.get<{ success: boolean; data: IssueFormData & { customFields: any } }>(`/projects/${projectId}/task-options`, { params, signal }),
+
+  getTaskEditor: (id: number, params?: Record<string, string>, signal?: AbortSignal) =>
+    axiosInstance.get<{ success: boolean; data: IssueFormData & { issue: RedmineIssue } }>(`/tasks/${id}/editor`, { params, signal }),
+
+  updateTask: (id: number, payload: Record<string, unknown>) =>
+    axiosInstance.patch<{ success: boolean; data: RedmineIssue; refreshRequired?: boolean }>(`/tasks/${id}`, payload),
+
+  uploadTaskFile: (file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return axiosInstance.post<Omit<IssueUpload, 'description'>>('/tasks/uploads', form, { headers: { 'Content-Type': undefined } });
+  },
 
   createTask: (payload: any) => axiosInstance.post('/tasks', payload),
 
