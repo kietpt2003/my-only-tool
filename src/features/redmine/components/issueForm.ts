@@ -19,6 +19,10 @@ export interface RedmineIssue {
   project?: { id: number; name: string };
   tracker?: { id: number; name: string };
   status?: { id: number; name: string };
+  start_date?: string | null;
+  due_date?: string | null;
+  assigned_to?: { id: number; name: string } | null;
+  priority?: { id: number; name: string };
   done_ratio?: number;
   attachments?: Array<{ id: number; filename: string; content_url: string }>;
   [key: string]: unknown;

@@ -204,6 +204,9 @@ export const apiRedmine = {
   getTaskEditor: (id: number, params?: Record<string, string>, signal?: AbortSignal) =>
     axiosInstance.get<{ success: boolean; data: IssueFormData & { issue: RedmineIssue } }>(`/tasks/${id}/editor`, { params, signal }),
 
+  getTaskDetails: (id: number) =>
+    axiosInstance.get<{ success: boolean; data: { issue: RedmineIssue } }>(`/tasks/${id}/editor`, { params: { details_only: true } }),
+
   updateTask: (id: number, payload: Record<string, unknown>) =>
     axiosInstance.patch<{ success: boolean; data: RedmineIssue; refreshRequired?: boolean }>(`/tasks/${id}`, payload),
 
