@@ -6,6 +6,7 @@ import { apiAdmin } from '@/services/apiAdmin';
 import { USER_ROLE } from '@/constants/user';
 import PendingCashOrders from '@/components/PendingCashOrders';
 import { PREMIUM_PLAN } from '@/constants/premiumPlan';
+import SensitiveWordsManager from '@/features/chat-widget/SensitiveWordsManager';
 
 interface ExtendedAdminUser {
   id?: string;
@@ -186,6 +187,7 @@ const AdminTab: React.FC = observer(() => {
       </div>
 
       <PendingCashOrders onFulfilled={fetchUsers} />
+      {(isCurrentSuperAdmin || loggedInUser?.role === USER_ROLE.SUPER_ADMIN) && <SensitiveWordsManager />}
 
       {/* SECTION 1: MANAGE USERS */}
       <div className="bg-white border border-rose-100 rounded-2xl p-5 shadow-xs">

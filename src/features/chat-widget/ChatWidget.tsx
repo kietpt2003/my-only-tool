@@ -1,6 +1,12 @@
 import React from 'react';
 import { observer } from 'mobx-react-lite';
 import { useStore } from '@/store';
+import { createSensitiveWordMask } from './maskSensitiveWords';
+
+const readHidePreference = (email: string) => {
+  try { return localStorage.getItem(`chat_hide_sensitive:${email}`) !== 'false'; }
+  catch { return true; }
+};
 
 interface ChatWidgetProps {
   position?: string;
@@ -13,6 +19,7 @@ const ChatWidget: React.FC<ChatWidgetProps> = observer(({
 }) => {
   const {
     authStore: { user },
+    sensitiveWordsStore,
     chatStore: {
       chatHistory,
       currentChatTarget,
@@ -33,6 +40,25 @@ const ChatWidget: React.FC<ChatWidgetProps> = observer(({
 
   const chatBoxRef = React.useRef<HTMLDivElement>(null);
   const [messageInput, setMessageInput] = React.useState<string>("");
+  const account = user?.email || '';
+  const [privacy, setPrivacy] = React.useState(() => ({ account, hidden: readHidePreference(account) }));
+  const hideSensitive = privacy.account === account ? privacy.hidden : true;
+  const mask = React.useMemo(() => createSensitiveWordMask(sensitiveWordsStore.words.map(item => item.word)), [sensitiveWordsStore.words]);
+  const chatText = (text: string) => !hideSensitive ? text : sensitiveWordsStore.hasLoaded ? mask(text) : '••••';
+  const toggleSensitive = () => {
+    const hidden = !hideSensitive;
+    setPrivacy({ account, hidden });
+    try { localStorage.setItem(`chat_hide_sensitive:${account}`, String(hidden)); } catch { /* Keep the session preference if storage is unavailable. */ }
+  };
+
+  React.useEffect(() => {
+    setPrivacy(previous => previous.account === account ? previous : { account, hidden: readHidePreference(account) });
+    if (!account) return;
+    void sensitiveWordsStore.fetchWords();
+    const refresh = () => { void sensitiveWordsStore.fetchWords(); };
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, [account, isWidgetHidden, sensitiveWordsStore]);
 
   const chatUser = React.useMemo(() => ({
     email: user?.email || 'unknown@mail.com',
@@ -113,7 +139,7 @@ const ChatWidget: React.FC<ChatWidgetProps> = observer(({
                     className={`w-full flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-xl transition-all ${isActive ? 'bg-teal-600 text-white shadow-md shadow-teal-600/10' : 'text-slate-600 hover:bg-slate-200/60'}`}
                   >
                     <img src={u.picture || "https://ui-avatars.com/api/?name=User"} className="w-5 h-5 rounded-full border border-slate-200" alt="avatar" />
-                    <span className="flex-1 text-left truncate">{u.name}</span>
+                    <span className="flex-1 text-left truncate">{chatText(u.name)}</span>
                     {unread > 0 && !isActive && (
                       <span className="text-[10px] px-1.5 py-0.5 bg-rose-500 text-white rounded-full font-bold">
                         {unread}
@@ -129,12 +155,17 @@ const ChatWidget: React.FC<ChatWidgetProps> = observer(({
           <div className="flex-1 flex flex-col justify-between bg-white relative min-w-0">
             <div className="p-3 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
               <span className="text-xs font-bold text-slate-800 truncate pr-2">
-                {currentChatTarget === "ALL" ? "🌍 Team Chat" : `💬 Private: ${onlineUsers.find(u => u.email === currentChatTarget)?.name || "User"}`}
+                {currentChatTarget === "ALL" ? "🌍 Team Chat" : `💬 Private: ${chatText(onlineUsers.find(u => u.email === currentChatTarget)?.name || "User")}`}
               </span>
+              <button type="button" onClick={toggleSensitive} aria-pressed={hideSensitive} className="shrink-0 text-[10px] font-semibold text-teal-700 hover:underline cursor-pointer">{hideSensitive ? 'Show sensitive words' : 'Hide sensitive words'}</button>
               <button onClick={() => toggleWidget(false)} className="text-slate-400 hover:text-rose-500 font-bold text-lg cursor-pointer px-1.5 shrink-0">
                 &times;
               </button>
             </div>
+
+            {sensitiveWordsStore.error && <div role="alert" className="px-3 py-2 text-[10px] text-red-700 bg-red-50">
+              {sensitiveWordsStore.error} <button type="button" onClick={() => sensitiveWordsStore.fetchWords()} disabled={sensitiveWordsStore.isLoading} className="underline cursor-pointer">Retry</button>
+            </div>}
 
             <div ref={chatBoxRef} className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-slate-50/30">
               {currentHistory.length === 0 ? (
@@ -153,11 +184,11 @@ const ChatWidget: React.FC<ChatWidgetProps> = observer(({
                       )}
 
                       <div className="space-y-0.5 flex flex-col min-w-0">
-                        {!isMyMsg && <span className="text-[10px] text-slate-400 font-bold ml-1">{msg.user?.name}</span>}
+                        {!isMyMsg && <span className="text-[10px] text-slate-400 font-bold ml-1">{chatText(msg.user?.name || '')}</span>}
 
                         {msg.replyTo && (
                           <div className="bg-slate-100 border-l-2 border-slate-400 p-1.5 text-[10px] text-slate-500 rounded-t-lg break-words line-clamp-2 w-full">
-                            <strong>{msg.replyTo.user.name}</strong>: {msg.replyTo.text}
+                            <strong>{chatText(msg.replyTo.user.name)}</strong>: {chatText(msg.replyTo.text)}
                           </div>
                         )}
 
@@ -166,7 +197,7 @@ const ChatWidget: React.FC<ChatWidgetProps> = observer(({
                             ? (isPrivate ? 'bg-purple-600 text-white rounded-br-none' : 'bg-teal-600 text-white rounded-br-none')
                             : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none'
                             }`}>
-                            {msg.text}
+                            {chatText(msg.text)}
                           </div>
 
                           <button onClick={() => setReplyingTo(msg)} className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-teal-600 transition-opacity p-1 cursor-pointer shrink-0" title="Reply">
@@ -183,7 +214,7 @@ const ChatWidget: React.FC<ChatWidgetProps> = observer(({
             {replyingTo && (
               <div className="px-3 py-1.5 bg-slate-100 border-t border-slate-200 flex justify-between items-center text-[10px] text-slate-600 min-w-0 gap-2">
                 <span className="break-words line-clamp-1 flex-1">
-                  Responding to <strong>{replyingTo.user.name}</strong>: {replyingTo.text}
+                  Responding to <strong>{chatText(replyingTo.user.name)}</strong>: {chatText(replyingTo.text)}
                 </span>
                 <button onClick={() => setReplyingTo(null)} className="text-slate-400 hover:text-rose-500 font-bold text-sm cursor-pointer shrink-0">&times;</button>
               </div>
@@ -218,7 +249,7 @@ const ChatWidget: React.FC<ChatWidgetProps> = observer(({
             key={t.id}
             className="bg-slate-900/90 backdrop-blur-xs text-white text-xs font-semibold px-4 py-3 rounded-xl border border-slate-800 shadow-2xl animate-[slideInRight_0.25s_ease-out] transition-all pointer-events-auto leading-normal break-words max-h-24 overflow-y-auto no-scrollbar line-clamp-3"
           >
-            {t.message}
+            {chatText(t.message)}
           </div>
         ))}
       </div>
