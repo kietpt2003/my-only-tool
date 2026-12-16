@@ -1,4 +1,5 @@
 const React = require('react');
+require('../../src/assets/styles/App.css');
 const { createRoot } = require('react-dom/client');
 const { apiRedmine } = require('../../src/services/apiRedmine');
 const CreateTask = require('../../src/features/redmine/components/RedmineCreateTaskTab').default;
@@ -28,7 +29,16 @@ apiRedmine.getProjectTaskOptions = async (_id, params = {}) => {
 };
 apiRedmine.createTask = async payload => { sent.create.push(payload); return { status: 201 }; };
 apiRedmine.uploadTaskFile = async file => ({ data: { token: 'test-upload', filename: file.name, content_type: file.type } });
-apiRedmine.getTaskEditor = async () => ({ data: { data: { ...clone(nativeForms.edit), issue: { id: 19456, subject: 'Example task', attachments: [] } } } });
+let editorRequests = 0;
+apiRedmine.getTaskEditor = async () => {
+  editorRequests++;
+  return { data: { data: { ...clone(nativeForms.edit), issue: {
+    id: 19456, subject: 'Example task', attachments: [], tracker: { id: 7, name: 'Sub Task' },
+    project: { id: 165, name: 'Test project' }, status: { id: 3, name: 'Resolved' },
+    done_ratio: 0, start_date: '2026-12-02', due_date: null, assigned_to: { id: 1, name: 'Phạm Tuấn Kiệt' }, priority: { id: 2, name: 'Normal' },
+  } } } };
+};
+apiRedmine.getTaskDetails = () => apiRedmine.getTaskEditor();
 apiRedmine.updateTask = async (id, payload) => { sent.update.push(payload); return { data: { data: { id, subject: 'Updated task', status: { id: 4, name: 'Feedback' }, done_ratio: payload.done_ratio ?? 100 } } }; };
 const now = new Date(); const date = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-11`;
 apiRedmine.getMonthlyStatus = async () => ({ data: { [date]: { totalHours: 1, isFull: false, redmineUrl: 'https://redmine.example.test', logs: [1, 2].map(id => ({ id: String(id), issueId: 19456, issueName: 'Example task', project: 'Test project', hours: 0.5, comments: 'Example' })) } } });
@@ -134,6 +144,25 @@ const submit = element => act(async () => element.dispatchEvent(new Event('submi
     const statusButtons = document.querySelectorAll('[aria-label="Update Status for task #19456"]');
     assert(statusButtons.length === 2, 'Every Calendar log card has a Status action');
     assert(document.querySelectorAll('[aria-label="Update Done % for task #19456"]').length === 2, 'Every Calendar card has a Done % action');
+    assert([...statusButtons].every(button => button.textContent === 'Status: Resolved'), 'Status loads before hovering or updating');
+    assert([...document.querySelectorAll('[aria-label="Update Done % for task #19456"]')].every(button => button.textContent === 'Done: 0%'), 'Initial zero progress loads without editing');
+    const requestsBeforeHover = editorRequests;
+    const cards = document.querySelectorAll('[data-calendar-log]');
+    const hover = card => act(async () => card.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+    await hover(cards[0]);
+    const tooltip = document.querySelector('[role="tooltip"]');
+    assert(tooltip && document.body.contains(tooltip) && !cards[0].contains(tooltip), 'Hover details use a portal outside calendar layout');
+    for (const text of ['Sub Task #19456', 'Project: Test project', 'Status: Resolved', 'Start date: 02/12/2026', 'Due date:', 'Assignee: Phạm Tuấn Kiệt', 'Priority: Normal', 'Comment: Example']) {
+      assert(tooltip.textContent.includes(text), 'Hover shows ' + text);
+    }
+    assert(!tooltip.textContent.includes('null') && !tooltip.textContent.includes('undefined'), 'Missing due date stays blank');
+    const bounds = tooltip.getBoundingClientRect();
+    assert(bounds.left >= 0 && bounds.right <= innerWidth && bounds.top >= 0 && bounds.bottom <= innerHeight, 'Loaded tooltip fits viewport');
+    await act(async () => cards[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    assert(!document.querySelector('[role="tooltip"]'), 'Escape dismisses tooltip');
+    await hover(cards[1]);
+    assert(editorRequests === requestsBeforeHover, 'Repeated issue logs share cached details');
+    await act(async () => cards[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     await click(statusButtons[0]);
     await change(field('Status'), '4');
     await submit(document.querySelector('dialog form'));
@@ -144,6 +173,77 @@ const submit = element => act(async () => element.dispatchEvent(new Event('submi
     await submit(document.querySelector('dialog form'));
     assert(JSON.stringify(sent.update.at(-1)) === JSON.stringify({ done_ratio: 0, lock_version: '1' }), 'Done % can be reset to zero without changing status');
     assert([...document.querySelectorAll('[aria-label="Update Done % for task #19456"]')].every(button => button.textContent.includes('0%')), 'All matching Calendar cards show updated Done %');
+    await render(null);
+    const states = Object.fromEntries([101, 102, 103, 104, 105, 106, 107].map(id => [id, {
+      id, subject: `Bulk ${id}`, status: { id: [101, 103].includes(id) ? 99 : 2, name: [101, 103].includes(id) ? 'Resolved' : 'In Progress' },
+      done_ratio: [101, 102].includes(id) ? 100 : 0,
+    }]));
+    const batchWrites = [];
+    const batchEditors = [];
+    let releaseBatch;
+    let batchGate;
+    let thirdGate;
+    let releaseThird;
+    apiRedmine.getTaskDetails = async id => {
+      if (batchGate) await batchGate;
+      if (id === 103 && thirdGate) await thirdGate;
+      return { data: { data: { issue: clone(states[id]) } } };
+    };
+    apiRedmine.getTaskEditor = async id => {
+      batchEditors.push(id);
+      const form = clone(nativeForms.edit);
+      const status = form.fields.find(field => field.key === 'status_id');
+      status.options = id === 105 ? [{ id: '2', name: 'In Progress' }] : [{ id: '99', name: 'Resolved' }, { id: '2', name: 'In Progress' }];
+      return { data: { data: { ...form, issue: clone(states[id]) } } };
+    };
+    apiRedmine.updateTask = async (id, payload) => {
+      batchWrites.push({ id, payload });
+      if (id === 106) throw { response: { data: { message: 'Workflow rejected update' } } };
+      if (payload.status_id) states[id].status = { id: Number(payload.status_id), name: 'Resolved' };
+      if ('done_ratio' in payload) states[id].done_ratio = payload.done_ratio;
+      return { data: { data: clone(states[id]) } };
+    };
+    apiRedmine.getMonthlyStatus = async () => ({ data: { '1999-01-01': { totalHours: 1, isFull: false, redmineUrl: 'https://redmine.example.test', logs: [{ id: 'hidden', issueId: 999, issueName: 'Hidden issue', project: 'Other', hours: 1, comments: '' }] }, [date]: { totalHours: 8, isFull: true, redmineUrl: 'https://redmine.example.test', logs: [101,102,103,104,105,106,107,103].map((id, i) => ({ id: String(i), issueId: id, issueName: `Bulk ${id}`, project: 'Test', hours: 1, comments: '' })) } } });
+    await render(React.createElement(Calendar));
+    const bulkButton = () => [...document.querySelectorAll('button')].find(button => button.textContent.includes('Resolve month issues') || button.textContent.includes('Updating '));
+    assert(document.body.textContent.includes('7 unique issue(s)'), 'Calendar bulk scope deduplicates visible monthly issues');
+    batchGate = new Promise(resolve => { releaseBatch = resolve; });
+    thirdGate = new Promise(resolve => { releaseThird = resolve; });
+    await click(bulkButton());
+    assert(bulkButton().disabled && document.querySelector('[aria-label="Next month"]').disabled && document.querySelector('[aria-label="Calendar month"]').disabled, 'Month scope and repeated clicks are locked during bulk update');
+    assert(document.querySelector('[aria-label="Edit task #101"]').disabled, 'Individual edits are locked during bulk update');
+    const queue = () => document.querySelector('[aria-label="Issue update queue"]');
+    const progress = () => document.querySelector('[aria-label="Issue update progress"]');
+    assert(queue().querySelectorAll('[data-bulk-issue]').length === 7, 'Queue shows every unique task as soon as bulk starts');
+    assert(queue().querySelectorAll('[data-state="waiting"]').length === 6 && queue().querySelector('[data-bulk-issue="101"]').dataset.state === 'processing', 'Queue distinguishes active task from waiting tasks');
+    assert(progress().getAttribute('aria-valuenow') === '0' && queue().textContent.includes('0/7 processed · 0%'), 'Loading starts at zero while the first request is pending');
+    assert(queue().querySelector('[data-bulk-issue="102"]').textContent.includes('Bulk 102'), 'Waiting rows include issue title');
+    await click(bulkButton());
+    await act(async () => { releaseBatch(); batchGate = null; });
+    assert(progress().getAttribute('aria-valuenow') === '29' && queue().textContent.includes('2/7 processed · 29%'), 'Percentage advances after each processed task, including skipped tasks');
+    assert(queue().querySelector('[data-bulk-issue="101"]').dataset.state === 'skipped' && queue().querySelector('[data-bulk-issue="102"]').dataset.state === 'updated' && queue().querySelector('[data-bulk-issue="103"]').dataset.state === 'processing', 'Each task status advances independently');
+    await act(async () => { releaseThird(); thirdGate = null; });
+    assert(progress().getAttribute('aria-valuenow') === '100' && queue().textContent.includes('7/7 processed · 100%'), 'Final queue retains 100 percent when all tasks finish');
+    assert(queue().querySelectorAll('[data-state="waiting"], [data-state="processing"]').length === 0, 'No task remains pending after the batch');
+    assert(queue().querySelector('[data-bulk-issue="106"]').dataset.state === 'failed' && queue().querySelector('[data-bulk-issue="106"]').textContent.includes('Workflow rejected update'), 'Failed queue row retains the specific error');
+    assert(batchWrites.length === 5, 'Only incomplete issues with an allowed workflow are patched once');
+    assert(!batchEditors.includes(101), 'Already complete issue needs no edit permission or PATCH');
+    assert(JSON.stringify(batchWrites.find(write => write.id === 102).payload) === JSON.stringify({ status_id: '99', lock_version: '1' }), 'Only incorrect status changes, with workflow-specific Resolved ID');
+    assert(JSON.stringify(batchWrites.find(write => write.id === 103).payload) === JSON.stringify({ done_ratio: 100, lock_version: '1' }), 'Only incorrect Done % changes, once for duplicate logs');
+    assert(JSON.stringify(batchWrites.find(write => write.id === 104).payload) === JSON.stringify({ status_id: '99', done_ratio: 100, lock_version: '1' }), 'Both incorrect fields change together');
+    assert(batchWrites.some(write => write.id === 107), 'Batch continues after workflow and server failures');
+    assert(document.querySelector('[role="alert"]').textContent.includes('#105') && document.querySelector('[role="alert"]').textContent.includes('#106'), 'Partial failure identifies each issue');
+    assert(document.body.textContent.includes('4 updated, 1 already Resolved / 100%, 2 issue(s) need attention.'), 'Batch reports actual results');
+    assert([...document.querySelectorAll('[aria-label="Update Done % for task #103"]')].every(button => button.textContent === 'Done: 100%'), 'All duplicate logs refresh from confirmed values');
+    assert(!document.querySelector('[aria-label="Next month"]').disabled && !bulkButton().disabled, 'Controls unlock after bulk update');
+    await click(bulkButton());
+    assert(batchWrites.length === 6 && batchWrites.at(-1).id === 106, 'Rerunning skips completed issues and only retries incomplete eligible issues');
+    await click(document.querySelector('[aria-label="Next month"]'));
+    assert(bulkButton().disabled && document.body.textContent.includes('0 unique issue(s)'), 'Only issues actually displayed in the selected month enter the batch');
+    await render(null);
+    apiRedmine.getMonthlyStatus = async () => ({ data: {} });
+    await render(React.createElement(Calendar));
+    assert(bulkButton().disabled, 'Empty month cannot run a bulk update');
     await render(null);
     result.textContent = `PASS ${checks} browser checks`;
   } catch (error) { result.textContent = 'FAIL ' + error.stack; }

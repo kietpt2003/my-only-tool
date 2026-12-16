@@ -5,6 +5,7 @@ import RedmineTaskModal, { TaskDialog } from './RedmineTaskModal';
 import RedmineCreateTaskTab from './RedmineCreateTaskTab';
 import { useStore } from '@/store';
 import { apiRedmine } from '@/services/apiRedmine';
+import { isClosedIssue, statusTagClass, trackerTagClass } from './issueAppearance';
 
 interface Task {
   id: number;
@@ -375,20 +376,20 @@ const RedmineExplorerTab: React.FC = () => {
                 </span>
 
                 <span className="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 font-mono rounded border border-slate-200 shrink-0">
-                  <a href={`${redmineBaseUrl}/issues/${task.id}`} target="_blank" rel="noreferrer" className="hover:text-teal-600 hover:underline" onClick={e => e.stopPropagation()}>
+                  <a href={`${redmineBaseUrl}/issues/${task.id}`} target="_blank" rel="noreferrer" className={`hover:text-teal-600 ${isClosedIssue(task.status?.name) ? 'line-through hover:line-through' : 'hover:underline'}`} onClick={e => e.stopPropagation()}>
                     #{highlightText(task.id.toString(), searchTaskQuery)}
                   </a>
                 </span>
 
-                <span className="text-xs font-semibold text-slate-700 truncate min-w-0 flex-1 group-hover:text-teal-700">
+                <span className={`text-xs font-semibold text-slate-700 truncate min-w-0 flex-1 group-hover:text-teal-700 ${isClosedIssue(task.status?.name) ? 'line-through' : ''}`}>
                   {highlightText(task.subject, searchTaskQuery)}
                 </span>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[10px] text-slate-500 font-medium px-2 bg-slate-50 border border-slate-100 rounded-full hidden sm:block">
+                  <span data-issue-tracker className={`text-[10px] font-medium px-2 border rounded-full hidden sm:block ${trackerTagClass(task.tracker?.name)}`}>
                     {task.tracker?.name || 'Task'}
                   </span>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${task.status?.name.toLowerCase().includes('closed') ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-amber-700'}`}>
+                  <span data-issue-status className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${statusTagClass(task.status?.name || 'Open')}`}>
                     {task.status?.name || 'Open'}
                   </span>
                   <span className="text-[10px] font-mono text-teal-600 font-bold bg-teal-50 px-1.5 rounded">
