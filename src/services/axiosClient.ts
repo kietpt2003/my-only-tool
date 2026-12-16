@@ -26,6 +26,10 @@ axiosClient.interceptors.response.use(
     return response;
   },
   (error) => {
+    if (error.response?.status === 403 && error.config?.url?.startsWith('/api/sensitive-words')
+      && error.response.data?.message === 'Only super admins can manage sensitive words.') {
+      return Promise.reject(error);
+    }
     if (error.response && [401, 403].includes(error.response.status)) {
 
       if (!isSessionExpired) {

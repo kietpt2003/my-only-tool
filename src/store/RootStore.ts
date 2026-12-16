@@ -4,6 +4,7 @@ import { DraftStore } from './DraftStore';
 import { LanguagesStore } from './LanguagesStore';
 import { OrderStore } from './OrderStore';
 import { RedmineUserStore } from './RedmineUserStore';
+import { SensitiveWordsStore } from './SensitiveWordsStore';
 
 export class RootStore {
   authStore: AuthStore;
@@ -12,6 +13,7 @@ export class RootStore {
   redmineUserStore: RedmineUserStore;
   chatStore: ChatStore;
   orderStore: OrderStore;
+  sensitiveWordsStore: SensitiveWordsStore;
 
   constructor() {
     this.authStore = new AuthStore();
@@ -20,6 +22,7 @@ export class RootStore {
     this.redmineUserStore = new RedmineUserStore();
     this.chatStore = new ChatStore();
     this.orderStore = new OrderStore();
+    this.sensitiveWordsStore = new SensitiveWordsStore();
   }
 }
 
