@@ -173,6 +173,59 @@ const submit = element => act(async () => element.dispatchEvent(new Event('submi
     await submit(document.querySelector('dialog form'));
     assert(JSON.stringify(sent.update.at(-1)) === JSON.stringify({ done_ratio: 0, lock_version: '1' }), 'Done % can be reset to zero without changing status');
     assert([...document.querySelectorAll('[aria-label="Update Done % for task #19456"]')].every(button => button.textContent.includes('0%')), 'All matching Calendar cards show updated Done %');
+    const originalMonthlyStatus = apiRedmine.getMonthlyStatus;
+    let monthlyRefreshes = 0;
+    let addedTime = false;
+    let activityAttempts = 0;
+    const timeWrites = [];
+    let failTimeSave = true;
+    let releaseTimeSave;
+    apiRedmine.getActivities = async () => {
+      if (++activityAttempts === 1) throw new Error('Activities unavailable');
+      return { data: { activities: [{ id: 9, name: 'Development' }] } };
+    };
+    apiRedmine.getMonthlyStatus = async (...args) => {
+      monthlyRefreshes++;
+      const response = await originalMonthlyStatus(...args);
+      if (addedTime) {
+        response.data[date].logs.push({ id: 'new-time', issueId: 19456, issueName: 'Example task', project: 'Test project', hours: 1.25, comments: 'Calendar work' });
+        response.data[date].totalHours = 2.25;
+      }
+      return response;
+    };
+    apiRedmine.logTime = async payload => {
+      timeWrites.push(payload);
+      if (failTimeSave) throw new Error('Permission denied');
+      await new Promise(resolve => { releaseTimeSave = resolve; });
+      addedTime = true;
+      return { status: 201 };
+    };
+    const logButtons = () => document.querySelectorAll('[aria-label="Log time for issue #19456"]');
+    assert(logButtons().length === 2, 'Each issue card offers Log time');
+    await click(logButtons()[0]);
+    assert(document.querySelector('dialog').textContent.includes('Log time #19456'), 'Log time targets the clicked issue');
+    assert(field('Date').value === date && field('Hours').value === '', 'Log time uses the card date and starts with empty hours');
+    assert(document.querySelector('dialog [role="alert"]').textContent.includes('Unable to load activities'), 'Activity loading errors are visible');
+    await click([...document.querySelectorAll('dialog button')].find(button => button.textContent === 'Retry'));
+    await change(field('Hours'), '1.25');
+    await change(field('Activity'), '9');
+    await change(field('Comment (Optional)'), 'Calendar work');
+    await submit(document.querySelector('dialog form'));
+    assert(document.querySelector('dialog [role="alert"]') && field('Hours').value === '1.25', 'Failed save keeps the dialog and entered values');
+    assert(monthlyRefreshes === 0, 'Failed save does not refresh the calendar');
+    failTimeSave = false;
+    await submit(document.querySelector('dialog form'));
+    assert(document.querySelector('dialog button[type="submit"]').disabled && field('Hours').matches(':disabled'), 'Saving locks form controls');
+    await submit(document.querySelector('dialog form'));
+    assert(timeWrites.length === 2, 'Repeated submit during save does not duplicate time entries');
+    await act(async () => releaseTimeSave());
+    assert(JSON.stringify(timeWrites.at(-1)) === JSON.stringify({ issue_id: 19456, hours: 1.25, spent_on: date, activity_id: '9', comments: 'Calendar work' }), 'Log time submits the exact issue, date, hours, activity and comment');
+    assert(!document.querySelector('dialog') && monthlyRefreshes === 1, 'Successful log closes the modal and refreshes the current month once');
+    assert(document.querySelectorAll('[data-calendar-log]').length === 3 && document.body.textContent.includes('2.3 /'), 'Calendar entries and monthly hours refresh after saving');
+    await click(logButtons()[0]);
+    await click([...document.querySelectorAll('dialog button')].find(button => button.textContent === 'Cancel'));
+    assert(!document.querySelector('dialog') && timeWrites.length === 2, 'Cancel closes without logging time');
+    apiRedmine.getMonthlyStatus = originalMonthlyStatus;
     await render(null);
     const states = Object.fromEntries([101, 102, 103, 104, 105, 106, 107].map(id => [id, {
       id, subject: `Bulk ${id}`, status: { id: [101, 103].includes(id) ? 99 : 2, name: [101, 103].includes(id) ? 'Resolved' : 'In Progress' },

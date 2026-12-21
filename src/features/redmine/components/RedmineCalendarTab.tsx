@@ -4,6 +4,7 @@ import RedmineTaskModal, { TaskEditMode } from './RedmineTaskModal';
 import { RedmineIssue } from './issueForm';
 import { apiRedmine, MonthlyStatusPayload } from '@/services/apiRedmine';
 import { resolveCalendarIssue } from './calendarIssues';
+import RedmineLogTimeModal from './RedmineLogTimeModal';
 import { isClosedIssue, statusTagClass, trackerTagClass } from './issueAppearance';
 
 type CalendarLog = MonthlyStatusPayload['logs'][number];
@@ -20,7 +21,7 @@ const formatIssueDate = (value?: string | null) => {
 };
 
 // Keep hover state local so opening details does not render the whole month again.
-const CalendarLogCard: React.FC<{ log: CalendarLog; href: string; issue?: RedmineIssue; detailsFailed: boolean; busy: boolean; loadIssue: (id: number) => Promise<void>; onEdit: (id: number, mode: TaskEditMode) => void }> = ({ log, href, issue, detailsFailed, busy, loadIssue, onEdit }) => {
+const CalendarLogCard: React.FC<{ log: CalendarLog; href: string; issue?: RedmineIssue; detailsFailed: boolean; busy: boolean; loadIssue: (id: number) => Promise<void>; onEdit: (id: number, mode: TaskEditMode) => void; onLogTime: () => void }> = ({ log, href, issue, detailsFailed, busy, loadIssue, onEdit, onLogTime }) => {
   const tooltipId = React.useId();
   const tooltipRef = React.useRef<HTMLDivElement>(null);
   const closeTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -127,6 +128,7 @@ const CalendarLogCard: React.FC<{ log: CalendarLog; href: string; issue?: Redmin
         <button type="button" disabled={!log.issueId || busy} aria-label={`Update Status for task #${log.issueId}`} onClick={() => { close(); onEdit(log.issueId, 'status'); }} className={`px-1.5 py-0.5 text-[10px] border rounded hover:brightness-95 cursor-pointer ${statusTagClass(issue?.status?.name)}`}>Status: {issue?.status?.name ?? (detailsFailed ? 'Unavailable' : 'Loading...')}</button>
         <button type="button" disabled={!log.issueId || busy} aria-label={`Update Done % for task #${log.issueId}`} onClick={() => { close(); onEdit(log.issueId, 'done'); }} className="px-1.5 py-0.5 text-[10px] border border-slate-200 rounded text-teal-700 hover:bg-teal-50 cursor-pointer">Done: {issue?.done_ratio !== undefined ? `${issue.done_ratio}%` : detailsFailed ? 'Unavailable' : 'Loading...'}</button>
         <button type="button" disabled={!log.issueId || busy} aria-label={`Edit task #${log.issueId}`} onClick={() => { close(); onEdit(log.issueId, 'edit'); }} className="px-1.5 py-0.5 text-[10px] border border-slate-200 rounded text-slate-600 hover:bg-slate-50 cursor-pointer">Edit</button>
+        <button type="button" disabled={!log.issueId || busy} aria-label={`Log time for issue #${log.issueId}`} onClick={() => { close(); onLogTime(); }} className="px-1.5 py-0.5 text-[10px] border border-teal-200 rounded text-teal-700 hover:bg-teal-50 cursor-pointer">Log time</button>
       </div>
       {anchor && createPortal(
         <div
@@ -160,6 +162,9 @@ const CalendarLogCard: React.FC<{ log: CalendarLog; href: string; issue?: Redmin
 
 const RedmineCalendarTab: React.FC = () => {
   const [editing, setEditing] = React.useState<{ id: number; mode: TaskEditMode } | null>(null);
+  const [logging, setLogging] = React.useState<{ id: number; subject: string; date: string } | null>(null);
+  const [calendarRevision, setCalendarRevision] = React.useState(0);
+  const [calendarError, setCalendarError] = React.useState('');
   const [updatedIssues, setUpdatedIssues] = React.useState<Record<number, RedmineIssue>>({});
   const [detailErrors, setDetailErrors] = React.useState<Record<number, boolean>>({});
   const issueCache = React.useRef<Record<number, RedmineIssue>>({});
@@ -218,7 +223,7 @@ const RedmineCalendarTab: React.FC = () => {
   }, [issueIds, loadIssue]);
 
   const resolveMonth = async () => {
-    if (bulkRunning.current || isLoading || editing || !issueIds.length) return;
+    if (bulkRunning.current || isLoading || editing || logging || !issueIds.length) return;
     bulkRunning.current = true;
     setBulkProblems([]);
     setNotice('');
@@ -323,6 +328,7 @@ const RedmineCalendarTab: React.FC = () => {
     let isMounted = true;
     const fetchCalendarData = async () => {
       setIsLoading(true);
+      setCalendarError('');
       try {
         const response = await apiRedmine.getMonthlyStatus(currentMonth, currentYear);
         if (!isMounted) return;
@@ -332,19 +338,27 @@ const RedmineCalendarTab: React.FC = () => {
           setMonthData({});
         }
       } catch (error) {
-        if (isMounted) setMonthData({});
+        if (isMounted) {
+          setMonthData({});
+          setCalendarError('Unable to reload calendar data.');
+        }
       } finally {
         if (isMounted) setIsLoading(false);
       }
     };
     fetchCalendarData();
     return () => { isMounted = false; };
-  }, [currentMonth, currentYear]);
+  }, [currentMonth, currentYear, calendarRevision]);
 
   return (
     <div className="space-y-3">
       {notice && <p role="status" className="text-xs text-emerald-700">{notice}</p>}
+      {calendarError && <p role="alert" className="text-xs text-red-700">{calendarError} <button type="button" onClick={() => setCalendarRevision(value => value + 1)} className="underline cursor-pointer">Retry</button></p>}
       {bulkProblems.length > 0 && <div role="alert" className="text-xs text-red-700 space-y-1">{bulkProblems.map(problem => <p key={problem}>{problem}</p>)}</div>}
+      {logging && <RedmineLogTimeModal issueId={logging.id} subject={logging.subject} date={logging.date} onClose={() => setLogging(null)} onSaved={() => {
+        setNotice(`Time logged successfully for issue #${logging.id}.`);
+        setCalendarRevision(value => value + 1);
+      }} />}
       {editing && <RedmineTaskModal key={`${editing.id}-${editing.mode}`} issueId={editing.id} mode={editing.mode} onClose={() => setEditing(null)} onSaved={(issue, refreshRequired) => {
         if (refreshRequired) {
           delete issueCache.current[issue.id];
@@ -410,7 +424,7 @@ const RedmineCalendarTab: React.FC = () => {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={resolveMonth} disabled={isLoading || !!bulkProgress || !!editing || !issueIds.length} className="px-3 py-2 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
+        <button type="button" onClick={resolveMonth} disabled={isLoading || !!bulkProgress || !!editing || !!logging || !issueIds.length} className="px-3 py-2 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
           {bulkProgress ? `Updating ${bulkProgress.completed}/${bulkProgress.total}...` : 'Resolve month issues · Done 100%'}
         </button>
         <span className="text-xs text-slate-500">{issueIds.length} unique issue(s) in {monthName} {currentYear}. Issues already Resolved and 100% are skipped.</span>
@@ -497,7 +511,7 @@ const RedmineCalendarTab: React.FC = () => {
 
               <div className="min-w-0 space-y-1.5">
                 {hasLogs && dayData.logs.map(log => (
-                  <CalendarLogCard key={log.id} log={log} href={`${redmineBaseUrl}/${log.issueId}`} issue={updatedIssues[log.issueId]} detailsFailed={!!detailErrors[log.issueId]} busy={!!bulkProgress} loadIssue={loadIssue} onEdit={(id, mode) => setEditing({ id, mode })} />
+                  <CalendarLogCard key={log.id} log={log} href={`${redmineBaseUrl}/${log.issueId}`} issue={updatedIssues[log.issueId]} detailsFailed={!!detailErrors[log.issueId]} busy={!!bulkProgress || !!logging || !!editing} loadIssue={loadIssue} onEdit={(id, mode) => setEditing({ id, mode })} onLogTime={() => setLogging({ id: log.issueId, subject: updatedIssues[log.issueId]?.subject || log.issueName, date: dateString })} />
                 ))}
               </div>
             </div>
