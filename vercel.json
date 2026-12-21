@@ -1,4 +1,7 @@
 {
+  "installCommand": "corepack yarn install --immutable",
+  "buildCommand": "corepack yarn build-prod",
+  "outputDirectory": "dist",
   "rewrites": [
     {
       "source": "/external-api/partner-hub-auth/:path*",
